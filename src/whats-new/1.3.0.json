@@ -1,0 +1,33 @@
+{
+  "version": "1.3.0",
+  "items": [
+    {
+      "type": "new",
+      "zh": "新增 WorkBuddy、CodeBuddy、ZCode 三个应用",
+      "zh-TW": "新增 WorkBuddy、CodeBuddy、ZCode 三個應用",
+      "en": "WorkBuddy, CodeBuddy and ZCode join as managed apps, with accounts and quota wired in",
+      "ja": "WorkBuddy・CodeBuddy・ZCode を追加し、アカウントとクォータも連携しました"
+    },
+    {
+      "type": "new",
+      "zh": "应用内更新会在后台下载，下好后在右下角提示安装",
+      "zh-TW": "應用內更新會在背景下載，下好後在右下角提示安裝",
+      "en": "Updates download in the background and prompt to install from the bottom-right corner",
+      "ja": "アップデートはバックグラウンドでダウンロードし、完了後に右下でインストールを案内します"
+    },
+    {
+      "type": "new",
+      "zh": "新增插件管理页：发现、安装、批量启停与来源同步",
+      "zh-TW": "新增外掛管理頁：探索、安裝、批次啟停與來源同步",
+      "en": "A new plugins page for discovery, install, bulk toggling and repo sync",
+      "ja": "プラグイン管理ページを追加（検索・導入・一括切り替え・リポジトリ同期）"
+    },
+    {
+      "type": "improve",
+      "zh": "跟进内核 4.0.44：费用倍率、IP 诊断与隐私过滤",
+      "zh-TW": "跟進內核 4.0.44：費用倍率、IP 診斷與隱私過濾",
+      "en": "Kernel 4.0.44: cost multiplier, IP diagnostics and privacy filters",
+      "ja": "コア 4.0.44 追随：費用倍率・IP 診断・プライバシーフィルター"
+    }
+  ]
+}

@@ -5,6 +5,28 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Classic（经典版）1.3.0 — 2026-12-04
+
+本节记录经典版自有变化；本版跟进官方内核 4.0.29 → 4.0.44，故产品版本升次版本。
+
+### 跟进内核（4.0.29 → 4.0.44）
+
+- 新应用：WorkBuddy、CodeBuddy、ZCode 接入（账号登录、额度、配置目录、提示词文件全链），供应商池覆盖全部新应用；保留经典卡片网格与账号行版式，新应用沿用同一套视觉。
+- 应用内更新：后台检查与下载（含 Classic 双段版本比较器）、下载完成后的右下角安装提示卡、托盘安装入口；检查更新失败时给出明确原因与重试。
+- 用量与计费：供应商费用倍率（参考成本倍率可选）、IP 诊断、隐私过滤器、额度手动查询占位、用量趋势与日期范围改进。
+- 插件管理页（全新）：发现/安装/卸载、批量启停、来源与令牌管理、ZIP 导入与检查更新。
+- 安全与稳定：备份与导入导出校验、SSRF/Host 校验、深链凭证处理、设置写锁 panic 恢复、Copilot CLI 与 VSCode 同步。
+
+### 经典版接线与适配
+
+- 经典 UI 保持：Copilot 官方登录独立分组、Kimi/Claude 官方等账号行仍为行内「重新登录 / 使用此账号 / ×」，CodeBuddy/WorkBuddy 新行才用 ⋯ 菜单；侧栏紧凑档保持 72/84，舒适档放宽到 80/92。
+- 目录草稿保护：编辑目录后，无关设置自动保存不会把草稿冲掉；ZCode/DSH 目录标签补齐四语言。
+- 四语言维持 zh / zh-TW / en / ja；不支持的旧语言标签清理，未知语言统一回退英文。
+
+### 红线
+
+- 不含赞助置顶预设、推广墙、推广追踪参数、注册码/跟踪链接与 partners 横幅资源；白名单外合作预设不接入。
+
 ## Classic（经典版）1.2.0 — 2026-11-14
 
 本节记录经典版自有变化；本版跟进官方内核 4.0.20 → 4.0.29，故产品版本升次版本。以下历史版本的「Classic（经典版）」小节编号沿用当次产品版本。

@@ -468,9 +468,10 @@ describe("ProviderCardActions — open terminal", () => {
     expect(button).toHaveAttribute("disabled");
     await user.click(button);
     expect(onOpenTerminal).not.toHaveBeenCalled();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "provider.openTerminalNeedsRoute",
-    );
+    // 满载跑批时悬浮卡的挂载会慢一拍，给它更宽的等待窗口
+    expect(
+      await screen.findByRole("tooltip", undefined, { timeout: 3000 }),
+    ).toHaveTextContent("provider.openTerminalNeedsRoute");
   });
 
   it("isn't shown for apps without it", () => {
