@@ -101,6 +101,8 @@ describe("language and links", () => {
     expect(changelogUrl("en", "1.0.2")).toBe(
       "https://github.com/jzcangshu/cc-switch-classic/releases/tag/v1.0.2",
     );
-    expect(changelogUrl("zh-TW")).toBe("https://github.com/jzcangshu/cc-switch-classic/releases");
+    expect(changelogUrl("zh-TW")).toBe(
+      "https://github.com/jzcangshu/cc-switch-classic/releases",
+    );
   });
 });

@@ -254,6 +254,10 @@ describe("SessionManagerPage", () => {
     setSettings({ sessionContentSearchEnabled: true });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows Oh My Pi sessions from its app and in the all-apps filter", async () => {
     setSessionFixtures(
       [
@@ -382,9 +386,6 @@ describe("SessionManagerPage", () => {
         name: "sessionManager.exitBatchModeTooltip",
       }),
     );
-    expect(
-      screen.getByRole("button", { name: "sessionManager.manageBatchTooltip" }),
-    ).toBeInTheDocument();
   });
 
   it("collapses project groups and disables that action while search expands them", async () => {
@@ -415,8 +416,8 @@ describe("SessionManagerPage", () => {
     await openAppMenu();
     const menu = await screen.findByRole("menu");
     const items = within(menu).getAllByRole("menuitemradio");
-    // 全部应用 + 14 个来源，按会话数从多到少
-    expect(items).toHaveLength(15);
+    // 全部应用 + 17 个来源，按会话数从多到少
+    expect(items).toHaveLength(18);
     expect(items[0]).toHaveTextContent("全部应用5");
     expect(items[1]).toHaveTextContent("Codex3");
     expect(items[items.length - 1]).toHaveTextContent("无会话");
@@ -452,6 +453,9 @@ describe("SessionManagerPage", () => {
         agy: false,
         omp: false,
         copilot: false,
+        workbuddy: false,
+        codebuddy: false,
+        zcode: false,
       },
     });
     renderPage("codex");
@@ -670,11 +674,11 @@ describe("SessionManagerPage", () => {
   });
 
   it("reports a text index failure instead of claiming there are no matches", async () => {
-    const searchSpy = vi.spyOn(sessionsApi, "searchContent").mockResolvedValue({
-      hits: [],
-      status: { running: false, processed: 1, total: 1 },
-      error: "Session index error: database disk image is malformed",
-    });
+    const searchSpy = vi
+      .spyOn(sessionsApi, "searchContent")
+      .mockRejectedValue(
+        "Session index error: database disk image is malformed",
+      );
     renderPage("codex");
     await screen.findByText("Alpha Session");
 

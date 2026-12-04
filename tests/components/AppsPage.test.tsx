@@ -25,6 +25,7 @@ import type {
 } from "@/lib/api/settings";
 import type { DndContextProps, DragEndEvent } from "@dnd-kit/core";
 import { APP_IDS } from "@/config/appConfig";
+import { waitForOverlayTransition } from "../utils/overlayTransition";
 
 type ToolVersions = Awaited<ReturnType<typeof settingsApi.getToolVersions>>;
 
@@ -44,6 +45,8 @@ const mocks = vi.hoisted(() => ({
   autoSaveSettings: vi.fn(async () => null),
   dragEndHandlers: [] as ((event: DragEndEvent) => void)[],
   desktopStatus: { supported: true, installed: true, configured: true },
+  // 桌面应用（WorkBuddy / ZCode）按配置目录判断装没装：默认当作已接入
+  getConfigStatus: vi.fn(async () => ({ exists: true, path: "" })),
 }));
 
 vi.mock("@/lib/api", () => ({ settingsApi: mocks }));
@@ -166,6 +169,8 @@ function rowMenu(name: string) {
 
 async function openUninstall(name: string) {
   const user = userEvent.setup();
+  // 菜单收起有 200ms 的动画守卫：连续开关前先等它过去
+  await waitForOverlayTransition();
   await user.click(rowMenu(name));
   await user.click(
     await screen.findByRole("menuitem", { name: "settings.toolUninstall" }),
@@ -478,9 +483,13 @@ describe("AppsPage concurrent CLI upgrades", () => {
         screen.queryByRole("option", { name: "Homebrew (formula)" }),
       ).not.toBeInTheDocument();
       await user.click(await screen.findByRole("option", { name: "pnpm" }));
-      expect(dialog.getAllByRole("listitem")).toHaveLength(2);
+      // OpenCode 1.x / 2.x 的包名不同，两条卸载命令都列出来
+      expect(dialog.getAllByRole("listitem")).toHaveLength(3);
       expect(
         dialog.getByText("pnpm remove -g opencode-ai"),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText("pnpm remove -g @opencode/cli"),
       ).toBeInTheDocument();
       expect(dialog.getByText("pnpm remove -g openclaw")).toBeInTheDocument();
       expect(dialog.queryByText("Codex")).not.toBeInTheDocument();
@@ -1268,6 +1277,7 @@ describe("AppsPage concurrent CLI upgrades", () => {
     );
     // 来源与路径收进了卡片 ⋯ 菜单：从菜单里看剩余安装的路径
     const user = userEvent.setup();
+    await waitForOverlayTransition();
     await user.click(
       card("Claude Code").getByRole("button", { name: "appPage.moreActions" }),
     );

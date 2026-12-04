@@ -86,9 +86,7 @@ describe("useSettingsForm Hook", () => {
       isLoading: false,
     });
     const { result } = renderHook(() => useSettingsForm());
-    await waitFor(() =>
-      expect(result.current.settings?.language).toBe("en"),
-    );
+    await waitFor(() => expect(result.current.settings?.language).toBe("en"));
     expect(result.current.initialLanguage).toBe("en");
     expect(changeLanguageSpy).toHaveBeenCalledWith("en");
   });

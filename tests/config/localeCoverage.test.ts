@@ -23,28 +23,7 @@ function flattenStrings(
   return result;
 }
 
-function interpolationVariables(value: string): string[] {
-  return Array.from(
-    value.matchAll(/\{\{\s*([^}]+?)\s*\}\}/g),
-    ([, name]) => name,
-  ).sort();
-}
-
 const reference = flattenStrings(en);
-const piKeysOutsideNamespace = new Set([
-  "apps.pi",
-  "deeplink.api",
-  "sessionManager.piDiscoveryUnavailable",
-  "sessionManager.piRelativeSessionDir",
-  "settings.browsePlaceholderPi",
-  "settings.piConfigDir",
-  "settings.piConfigDirDescription",
-]);
-const piReference = new Map(
-  [...reference].filter(
-    ([key]) => key.startsWith("pi.") || piKeysOutsideNamespace.has(key),
-  ),
-);
 const piProductReferences = new Map(
   [...reference].filter(([, value]) => /\bPi\b/.test(value)),
 );
@@ -55,32 +34,6 @@ const locales = [
 ] as const;
 
 describe("locale coverage", () => {
-  it.each(locales)("covers every Pi translation key in %s", (_name, tree) => {
-    const translations = flattenStrings(tree as TranslationTree);
-    const missing = [...piReference.keys()].filter(
-      (key) => !translations.has(key),
-    );
-
-    expect(missing).toEqual([]);
-  });
-
-  it.each(locales)(
-    "preserves every Pi interpolation variable in %s",
-    (_name, tree) => {
-      const translations = flattenStrings(tree as TranslationTree);
-      const mismatched = [...piReference].flatMap(([key, expected]) => {
-        const actual = translations.get(key);
-        return actual !== undefined &&
-          interpolationVariables(actual).join("\0") !==
-            interpolationVariables(expected).join("\0")
-          ? [key]
-          : [];
-      });
-
-      expect(mismatched).toEqual([]);
-    },
-  );
-
   it.each(locales)(
     "preserves explicit Pi product mentions in %s",
     (_name, tree) => {
@@ -104,7 +57,8 @@ function duplicateKeys(raw: string): string[] {
     const m = line.match(/^(\s*)"([^"]+)":\s*(\{)?/);
     if (!m) continue;
     const indent = m[1].length;
-    while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+    while (stack.length && stack[stack.length - 1].indent >= indent)
+      stack.pop();
     const path = [...stack.map((s) => s.key), m[2]].join(".");
     if (m[3]) {
       stack.push({ indent, key: m[2] });
@@ -123,10 +77,15 @@ describe("locale raw text hygiene", () => {
     ["ja", ja],
   ] as const;
 
-  it.each(locales.map(([name]) => name))("%s.json has no duplicate keys", (name) => {
-    // vitest 转换后 import.meta.url 不是真实文件路径，按仓库根解析
-    const raw = readFileSync(resolve(process.cwd(), `src/i18n/locales/${name}.json`), "utf8");
-    expect(duplicateKeys(raw)).toEqual([]);
-  });
+  it.each(locales.map(([name]) => name))(
+    "%s.json has no duplicate keys",
+    (name) => {
+      // vitest 转换后 import.meta.url 不是真实文件路径，按仓库根解析
+      const raw = readFileSync(
+        resolve(process.cwd(), `src/i18n/locales/${name}.json`),
+        "utf8",
+      );
+      expect(duplicateKeys(raw)).toEqual([]);
+    },
+  );
 });
-

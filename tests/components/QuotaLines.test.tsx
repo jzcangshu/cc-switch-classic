@@ -61,7 +61,8 @@ describe("quota column refresh", () => {
     rerender(<QuotaLines lines={lines} onRefresh={onRefresh} loading />);
     act(() => vi.advanceTimersByTime(MIN_REFRESH_SPIN_MS * 2));
     expect(isSpinning()).toBe(true);
-    expect(screen.getByRole("button")).toBeDisabled();
+    // 刷新按钮用 aria-disabled 表达忙碌态（见 QuotaLines 注释），不是 disabled 属性
+    expect(screen.getByRole("button")).toHaveAttribute("aria-disabled", "true");
     // 转圈时再点不会重复查
     fireEvent.click(screen.getByRole("button"));
     expect(onRefresh).toHaveBeenCalledTimes(1);

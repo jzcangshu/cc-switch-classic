@@ -366,6 +366,10 @@ describe("UsageDashboard", () => {
         agy: false,
         omp: false,
         copilot: false,
+        dsh: true,
+        workbuddy: true,
+        codebuddy: true,
+        zcode: true,
       },
     });
     renderDashboard({ initialAppType: "gemini" });

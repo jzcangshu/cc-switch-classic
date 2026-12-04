@@ -38,7 +38,9 @@ describe("system language subtag boundaries", () => {
     ["zh-hkx", "zh"],
   ])("maps %s to %s on first launch", async (language, expected) => {
     vi.stubGlobal("navigator", { language });
-    const { default: i18n } = await import("@/i18n");
+    // 语言包按需加载：初始语言要等异步 init 完成才落到 i18n.language 上
+    const { default: i18n, i18nReady } = await import("@/i18n");
+    await i18nReady;
     expect(i18n.language).toBe(expected);
   });
 });

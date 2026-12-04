@@ -27,8 +27,9 @@ describe("ProviderCard layout", () => {
   it("lets website links use available card width before truncating", () => {
     expect(source).not.toContain("max-w-[280px]");
     expect(source).toContain('<div className="min-w-0 flex-1">');
+    // 链接按钮可以吃满卡片宽度，超出时由内层 span 截断（v4.0.44 起副标题走账号行组件）
     expect(source).toContain(
-      "inline-flex max-w-full items-center gap-2 overflow-hidden text-start",
+      "inline-flex max-w-full items-center overflow-hidden text-start",
     );
   });
 

@@ -89,7 +89,6 @@ describe("Pi provider presets", () => {
     });
   });
 
-
   // #7859: 官方 V4.1 Flash 识图；2026-10-25 起官方预设只留 Flash
   it("declares image input for official DeepSeek V4.1 Flash", () => {
     const models =
@@ -169,5 +168,21 @@ describe("Pi provider presets", () => {
     for (const item of preset("QwenCloud For Coding").settingsConfig.models) {
       expect(item.compat).toBeUndefined();
     }
+  });
+  it("never labels a model with a different model's ID", () => {
+    // A name that is itself a raw model ID must be this model's ID; otherwise
+    // the picker shows one model while requests go to another.
+    const looksLikeModelId = /^[a-z0-9][a-z0-9._:/-]*$/;
+    const mislabeled = piProviderPresets.flatMap((preset) =>
+      preset.settingsConfig.models
+        .filter(
+          (model) =>
+            looksLikeModelId.test(model.name) &&
+            model.name !== model.id &&
+            model.name !== model.id.split("/").pop(),
+        )
+        .map((model) => `${preset.name}: ${model.id} is named ${model.name}`),
+    );
+    expect(mislabeled).toEqual([]);
   });
 });

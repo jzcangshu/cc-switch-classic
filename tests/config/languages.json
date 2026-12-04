@@ -1,0 +1,41 @@
+{
+  "languages": [
+    "zh",
+    "zh-TW",
+    "en",
+    "ja"
+  ],
+  "localeToLanguage": {
+    "": "zh",
+    "zh": "zh",
+    "zh-CN": "zh",
+    "zh-SG": "zh",
+    "zh-Hans": "zh",
+    "zh-Hans-CN": "zh",
+    "zh_CN": "en",
+    "zh-TW": "zh-TW",
+    "zh-HK": "zh-TW",
+    "zh-MO": "zh-TW",
+    "zh-Hant": "zh-TW",
+    "zh-Hant-TW": "zh-TW",
+    "zh-hant-hk": "zh-TW",
+    "zh-tw-x": "zh-TW",
+    "ja": "ja",
+    "ja-JP": "ja",
+    "ja_JP": "en",
+    "ko": "en",
+    "ko-KR": "en",
+    "kok": "en",
+    "tr": "en",
+    "tr-TR": "en",
+    "ru": "en",
+    "ru-RU": "en",
+    "de": "en",
+    "de-AT": "en",
+    "en": "en",
+    "en-US": "en",
+    "fr-FR": "en",
+    "es": "en",
+    "pt-BR": "en"
+  }
+}

@@ -1,10 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CollisionDetection } from "@dnd-kit/core";
-import {
-  AutoScrollActivator,
-  getScrollableAncestors,
-} from "@dnd-kit/core";
+import { AutoScrollActivator, getScrollableAncestors } from "@dnd-kit/core";
 import {
   AUTO_SCROLL_ACCELERATION,
   AUTO_SCROLL_TICK_MS,
@@ -110,9 +107,9 @@ describe("scroll freeze state machine", () => {
     act(() => controls.notifyDragScroll());
     expect(frozen(pointerArgs(0))).toEqual([{ id: "b" }]);
     // 用户在定位：立即解冻并重算，不等安定窗口
-    expect(
-      frozen(pointerArgs(0, SCROLL_FREEZE_RELEASE_PX + 5)),
-    ).toEqual([{ id: "b" }]);
+    expect(frozen(pointerArgs(0, SCROLL_FREEZE_RELEASE_PX + 5))).toEqual([
+      { id: "b" },
+    ]);
     expect(base).toHaveBeenCalledTimes(2);
   });
 

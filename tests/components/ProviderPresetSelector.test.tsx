@@ -27,8 +27,7 @@ import {
   sectionPresetRows,
 } from "@/components/providers/forms/presetGroups";
 import { providerPresets } from "@/config/claudeProviderPresets";
-import {
-} from "@/config/dshProviderPresets";
+import {} from "@/config/dshProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 import {
   PRESET_FAMILIES,
@@ -248,7 +247,8 @@ describe("preset families", () => {
     const claudeEntries = providerPresets
       .map((item, index) => ({ id: `claude-${index}`, preset: item }))
       .filter((entry) => !entry.preset.hidden);
-    expect(groupPresetRows(claudeEntries)).toHaveLength(72);
+    // v4.0.44 起多接入 ClinePass / Mistral AI / OpenCode Go，多出两行
+    expect(groupPresetRows(claudeEntries)).toHaveLength(74);
   });
 
   it("orders plans and regions as the design does where a family says so", () => {

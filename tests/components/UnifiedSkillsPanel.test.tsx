@@ -70,6 +70,13 @@ vi.mock("@/hooks/useSkills", () => ({
     refetch: m.refetchBackups,
     isFetching: false,
   }),
+  // 本地 SKILL.md 元数据自动刷新（useQuery 形态，面板只调用一次）
+  useRefreshLocalSkillMetadata: () => ({
+    data: 0,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useDeleteSkillBackup: () => ({
     mutateAsync: m.deleteBackup,
     isPending: false,
@@ -84,6 +91,14 @@ vi.mock("@/hooks/useSkills", () => ({
     isPending: false,
   }),
   useUninstallSkill: () => ({ mutateAsync: m.uninstall, isPending: false }),
+  useResyncSkillsToApps: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useIsResyncingSkills: () => false,
+  useSkillRepoTokens: () => ({ data: {}, isLoading: false }),
+  useSkillRepoTokenActions: () => ({
+    setToken: { mutateAsync: vi.fn(), isPending: false },
+    clearToken: { mutateAsync: vi.fn(), isPending: false },
+  }),
+  useCcSwitchSkillsDir: () => ({ data: "", isLoading: false }),
   useScanUnmanagedSkills: () => ({
     data: [
       {
@@ -1078,6 +1093,9 @@ describe("UnifiedSkillsPanel", () => {
           dsh: false,
           agy: false,
           copilot: false,
+          workbuddy: false,
+          codebuddy: false,
+          zcode: false,
         },
       },
     ]);
