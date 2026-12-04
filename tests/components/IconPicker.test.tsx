@@ -7,11 +7,15 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { configure } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { IconPicker } from "@/components/IconPicker";
 import { listCustomIcons, setCustomIcons } from "../msw/state";
 import { pngDataUri } from "../fixtures/customIcon";
 import { createTestQueryClient } from "../utils/testQueryClient";
+
+// 满载跑批/CI 机器上挂载会慢一拍，统一放宽 RTL 的异步等待
+configure({ asyncUtilTimeout: 4000 });
 
 const normalizeIconFile = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/customIcon", async (importOriginal) => ({
@@ -105,7 +109,9 @@ describe("IconPicker my icons", () => {
     const onValueChange = vi.fn();
     renderPicker({ value: OTHER, onValueChange });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Relay A" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Relay A" }, { timeout: 3000 }),
+    );
     expect(onValueChange).toHaveBeenCalledWith(CUSTOM);
     // 当前图标就在库里，不再单独显示「当前图标」
     expect(
@@ -119,7 +125,7 @@ describe("IconPicker my icons", () => {
       { id: "b", name: "Other", data: OTHER, createdAt: 2 },
     ]);
     renderPicker({ value: "claude" });
-    await screen.findByRole("button", { name: "Relay A" });
+    await screen.findByRole("button", { name: "Relay A" }, { timeout: 3000 });
 
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "relay" },

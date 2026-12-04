@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { configure } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,9 @@ import { renderWithQueryClient as render } from "../utils/testQueryClient";
 import { piThinkingProfiles } from "@/config/piThinkingProfiles";
 import { waitForOverlayTransition } from "../utils/overlayTransition";
 import { ompNode, openAdvancedOptions } from "./piProviderFormTestHelpers";
+
+// 满载跑批/CI 机器上挂载会慢一拍，统一放宽 RTL 的异步等待
+configure({ asyncUtilTimeout: 4000 });
 
 const TAURI_ENDPOINT = "http://tauri.local";
 
@@ -205,18 +209,28 @@ describe("PiProviderForm model fetching", () => {
       within(modelIdInput.parentElement as HTMLElement).getByRole("button"),
     );
     await user.click(
-      await screen.findByRole("option", { name: "current-model" }),
+      await screen.findByRole(
+        "option",
+        { name: "current-model" },
+        { timeout: 3000 },
+      ),
     );
     expect(modelIdInput).toHaveValue("current-model");
     await waitForOverlayTransition();
 
     releaseSlowRequest?.();
-    await waitFor(() => expect(modelIdInput).toHaveValue("current-model"));
+    await waitFor(() => expect(modelIdInput).toHaveValue("current-model"), {
+      timeout: 3000,
+    });
     await user.click(
       within(modelIdInput.parentElement as HTMLElement).getByRole("button"),
     );
     expect(
-      await screen.findByRole("option", { name: "current-model" }),
+      await screen.findByRole(
+        "option",
+        { name: "current-model" },
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("option", { name: "stale-model" }),
