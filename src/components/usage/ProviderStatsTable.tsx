@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ArrowDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useProviderStats } from "@/lib/query/usage";
 import { TablePagination, useClientPagination } from "./TablePagination";
@@ -11,9 +12,13 @@ import {
 } from "./format";
 import { usageTable } from "./usageTable";
 import { getUsageProviderLabel, usageProviderTitle } from "./providerLabel";
-import { PerformanceCells, PerformanceHeaders } from "./statsColumns";
+import {
+  CacheHitRateCell,
+  CacheHitRateHeader,
+  PerformanceCells,
+  PerformanceHeaders,
+} from "./statsColumns";
 import type { UsageRangeSelection } from "@/types/usage";
-import { useMoneyFormat } from "@/hooks/useMoneyFormat";
 
 interface ProviderStatsTableProps {
   range: UsageRangeSelection;
@@ -31,7 +36,6 @@ export function ProviderStatsTable({
   refreshIntervalMs,
 }: ProviderStatsTableProps) {
   const { t, i18n } = useTranslation();
-  const { money, moneyTitle } = useMoneyFormat();
   const locale = getLocaleFromLanguage(getResolvedLang(i18n));
   const { data: stats, isLoading } = useProviderStats(
     range,
@@ -65,16 +69,31 @@ export function ProviderStatsTable({
           <thead>
             <tr className={usageTable.headRow}>
               <th className={usageTable.th}>{t("usage.provider")}</th>
-              <th className={usageTable.th}>{t("usage.requests")}</th>
-              <th className={usageTable.th}>{t("usage.tokens")}</th>
-              <th className={usageTable.th}>{t("usage.cost")}</th>
+              {/* 按请求数从多到少排：箭头就是排序说明，不另写文字 */}
+              <th className={usageTable.th} aria-sort="descending">
+                <span className="inline-flex items-center gap-1">
+                  {t("usage.requests")}
+                  <ArrowDown
+                    aria-hidden="true"
+                    className="h-3 w-3 text-fg-3"
+                    strokeWidth={2}
+                  />
+                </span>
+              </th>
+              <th className={cn(usageTable.th, usageTable.groupGap)}>
+                {t("usage.cost")}
+              </th>
+              <th className={cn(usageTable.th, usageTable.groupGap)}>
+                {t("usage.tokens")}
+              </th>
+              <CacheHitRateHeader />
               <PerformanceHeaders />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className={usageTable.empty}>
+                <td colSpan={8} className={usageTable.empty}>
                   {t("usage.noData")}
                 </td>
               </tr>
@@ -103,12 +122,7 @@ export function ProviderStatsTable({
                     >
                       {formatTokensCompact(stat.totalTokens, locale)}
                     </td>
-                    <td
-                      className={cn(usageTable.td, "font-medium")}
-                      title={moneyTitle(stat.totalCost, 6)}
-                    >
-                      {money(stat.totalCost, 2)}
-                    </td>
+                    <CacheHitRateCell stat={stat} locale={locale} />
                     <PerformanceCells stat={stat} />
                   </tr>
                 );

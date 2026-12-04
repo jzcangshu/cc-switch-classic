@@ -5,11 +5,10 @@ import type {
   SettingsFormState,
 } from "@/hooks/useSettings";
 import type { Settings } from "@/types";
-import {
-  DirectoryInput,
-  type DirectoryAppId,
-} from "@/components/settings/DirectorySettings";
+import type { DirectoryAppId } from "@/config/directoryApps";
+import { DirectoryInput } from "@/components/settings/DirectorySettings";
 import { ToggleRow } from "@/components/ui/toggle-row";
+import { CopilotVscodeSettings } from "@/components/settings/CopilotVscodeSettings";
 import {
   SettingsCard,
   SettingsRow,
@@ -26,6 +25,7 @@ const DIRECTORY_FIELD: Record<DirectoryAppId, keyof Settings> = {
   pi: "piConfigDir",
   omp: "ompConfigDir",
   dsh: "dshConfigDir",
+  zcode: "zcodeConfigDir",
 };
 
 const DIRECTORY_LABEL: Record<DirectoryAppId, string> = {
@@ -39,6 +39,7 @@ const DIRECTORY_LABEL: Record<DirectoryAppId, string> = {
   pi: "settings.piConfigDir",
   omp: "settings.ompConfigDir",
   dsh: "settings.dshConfigDir",
+  zcode: "settings.zcodeConfigDir",
 };
 
 const DIRECTORY_PLACEHOLDER: Record<DirectoryAppId, string> = {
@@ -52,6 +53,7 @@ const DIRECTORY_PLACEHOLDER: Record<DirectoryAppId, string> = {
   pi: "settings.browsePlaceholderPi",
   omp: "settings.browsePlaceholderOmp",
   dsh: "settings.browsePlaceholderDsh",
+  zcode: "settings.browsePlaceholderZcode",
 };
 
 const DIRECTORY_APPS: DirectoryAppId[] = [
@@ -65,9 +67,11 @@ const DIRECTORY_APPS: DirectoryAppId[] = [
   "pi",
   "omp",
   "dsh",
+  "zcode",
 ];
 
 interface AppConfigSectionProps {
+  isSaving?: boolean;
   settings: SettingsFormState;
   resolvedDirs: ResolvedDirectories;
   /** CC Switch 数据目录草稿；与下面九个目录一起点底部「保存」才写入 */
@@ -97,6 +101,7 @@ export function AppConfigSection({
   onDirectoryChange,
   onBrowseDirectory,
   onResetDirectory,
+  isSaving,
 }: AppConfigSectionProps) {
   const { t } = useTranslation();
 
@@ -174,6 +179,12 @@ export function AppConfigSection({
           </div>
         ))}
       </section>
+
+      <CopilotVscodeSettings
+        settings={settings}
+        isSaving={isSaving ?? false}
+        onAutoSave={onAutoSave}
+      />
     </>
   );
 }

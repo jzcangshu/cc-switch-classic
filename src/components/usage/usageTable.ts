@@ -12,6 +12,9 @@ export const usageTable = {
   row: "h-9 border-b border-border",
   rowInteractive:
     "h-9 cursor-pointer border-b border-border transition-colors hover:bg-subtle",
+
+  /** 列组之间多留的间距（请求日志按身份 / 成本 / Tokens / 性能分组）：组内列距 24px，换组处 40px */
+  groupGap: "ps-7",
   td: "whitespace-nowrap px-1.5 first:ps-2 last:pe-2",
   mono: "font-mono text-caption",
   muted: "text-fg-3",

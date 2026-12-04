@@ -16,7 +16,7 @@ import type { AppId } from "@/lib/api";
 import type { VisibleApps } from "@/types";
 import type { AppPage, GlobalPage } from "@/lib/navigation";
 import { isMcpAppId, SKILLS_APP_IDS } from "@/config/appConfig";
-import { PROMPT_APP_IDS } from "@/lib/query/prompts";
+import { APP_IDS_WITH } from "@/config/appSpecs";
 import { sharedFeatureAppOf } from "@/lib/navigation";
 import { AppSwitcher } from "@/components/AppSwitcher";
 import { McpIcon } from "@/components/BrandIcons";
@@ -156,7 +156,11 @@ export function ClassicHeader({
                   <Brain className="h-4 w-4" />,
                   () => onSelectAppPage("hermesMemory"),
                 )
-              : PROMPT_APP_IDS.includes(sharedApp) &&
+              : APP_IDS_WITH.prompts.includes(
+                  sharedApp as Parameters<
+                    typeof APP_IDS_WITH.prompts.includes
+                  >[0],
+                ) &&
                 tool(t("nav.prompts"), <Book className="h-4 w-4" />, () =>
                   onSelectPage("prompts"),
                 )}

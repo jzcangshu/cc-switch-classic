@@ -13,9 +13,12 @@ export const DIRECTORY_KEYS = [
   "hermesConfigDir",
   "piConfigDir",
   "ompConfigDir",
+  "dshConfigDir",
+  "zcodeConfigDir",
 ] as const;
 
 type Language = "zh" | "zh-TW" | "en" | "ja";
+import { sanitizeDir, sanitizeDirectoryFields } from "@/config/directoryApps";
 
 export type SettingsFormState = Omit<Settings, "language"> & {
   language: Language;
@@ -66,11 +69,26 @@ const isSupportedLanguage = (lang?: string | null): boolean => {
   );
 };
 
-const sanitizeDir = (value?: string | null): string | undefined => {
-  if (!value) return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
+function normalizeSettings(
+  data: Settings,
+  readPersistedLanguage: () => Language,
+): SettingsFormState {
+  return {
+    ...data,
+    showInTray: data.showInTray ?? true,
+    minimizeToTrayOnClose: data.minimizeToTrayOnClose ?? true,
+    useAppWindowControls: data.useAppWindowControls ?? false,
+    enableClaudePluginIntegration: data.enableClaudePluginIntegration ?? false,
+    silentStartup: data.silentStartup ?? false,
+    skipClaudeOnboarding: data.skipClaudeOnboarding ?? false,
+    preserveCodexOfficialAuthOnSwitch:
+      data.preserveCodexOfficialAuthOnSwitch ?? false,
+    unifyCodexSessionHistory: data.unifyCodexSessionHistory ?? false,
+    codexStackClassicTools: data.codexStackClassicTools ?? true,
+    ...sanitizeDirectoryFields(data),
+    language: normalizeLanguage(data.language ?? readPersistedLanguage()),
+  };
+}
 
 export interface UseSettingsFormResult {
   settings: SettingsFormState | null;
@@ -94,13 +112,6 @@ export function useSettingsForm(): UseSettingsFormResult {
   const { i18n } = useTranslation();
   const { data, isLoading } = useSettingsQuery();
 
-  const [settingsState, setSettingsState] = useState<SettingsFormState | null>(
-    null,
-  );
-
-  const initialLanguageRef = useRef<Language>("zh");
-  const savedSettingsRef = useRef<SettingsFormState | null>(null);
-
   const readPersistedLanguage = useCallback((): Language => {
     if (typeof window !== "undefined") {
       const stored = window.localStorage.getItem("language");
@@ -110,6 +121,13 @@ export function useSettingsForm(): UseSettingsFormResult {
     }
     return normalizeLanguage(i18n.language);
   }, [i18n]);
+
+  const [settingsState, setSettingsState] = useState<SettingsFormState | null>(
+    null,
+  );
+
+  const initialLanguageRef = useRef<Language>("zh");
+  const savedSettingsRef = useRef<SettingsFormState | null>(null);
 
   const syncLanguage = useCallback(
     (lang: Language) => {
@@ -121,36 +139,13 @@ export function useSettingsForm(): UseSettingsFormResult {
     [i18n],
   );
 
-  // 初始化设置数据
+  // 初始化设置数据；之后查询返回新设置时同步表单。
+  // 目录草稿只由显式「保存」写入：查询刷新（如自动保存后才更新的数据）不能
+  // 把用户还没保存的目录改回已存值，否则草稿会在无关保存后凭空消失。
   useEffect(() => {
     if (!data) return;
 
-    const normalizedLanguage = normalizeLanguage(
-      data.language ?? readPersistedLanguage(),
-    );
-
-    const normalized: SettingsFormState = {
-      ...data,
-      showInTray: data.showInTray ?? true,
-      minimizeToTrayOnClose: data.minimizeToTrayOnClose ?? true,
-      useAppWindowControls: data.useAppWindowControls ?? false,
-      enableClaudePluginIntegration:
-        data.enableClaudePluginIntegration ?? false,
-      silentStartup: data.silentStartup ?? false,
-      skipClaudeOnboarding: data.skipClaudeOnboarding ?? false,
-      preserveCodexOfficialAuthOnSwitch:
-        data.preserveCodexOfficialAuthOnSwitch ?? false,
-      unifyCodexSessionHistory: data.unifyCodexSessionHistory ?? false,
-      codexStackClassicTools: data.codexStackClassicTools ?? true,
-      claudeConfigDir: sanitizeDir(data.claudeConfigDir),
-      codexConfigDir: sanitizeDir(data.codexConfigDir),
-      geminiConfigDir: sanitizeDir(data.geminiConfigDir),
-      grokConfigDir: sanitizeDir(data.grokConfigDir),
-      opencodeConfigDir: sanitizeDir(data.opencodeConfigDir),
-      openclawConfigDir: sanitizeDir(data.openclawConfigDir),
-      piConfigDir: sanitizeDir(data.piConfigDir),
-      language: normalizedLanguage,
-    };
+    const normalized = normalizeSettings(data, readPersistedLanguage);
 
     const previousSaved = savedSettingsRef.current;
     savedSettingsRef.current = normalized;
@@ -164,8 +159,8 @@ export function useSettingsForm(): UseSettingsFormResult {
       }
       return next;
     });
-    initialLanguageRef.current = normalizedLanguage;
-    syncLanguage(normalizedLanguage);
+    initialLanguageRef.current = normalized.language;
+    syncLanguage(normalized.language);
   }, [data, readPersistedLanguage, syncLanguage]);
 
   const updateSettings = useCallback(
@@ -206,35 +201,7 @@ export function useSettingsForm(): UseSettingsFormResult {
     (serverData: Settings | null) => {
       if (!serverData) return;
 
-      const normalizedLanguage = normalizeLanguage(
-        serverData.language ?? readPersistedLanguage(),
-      );
-
-      const normalized: SettingsFormState = {
-        ...serverData,
-        showInTray: serverData.showInTray ?? true,
-        minimizeToTrayOnClose: serverData.minimizeToTrayOnClose ?? true,
-        useAppWindowControls: serverData.useAppWindowControls ?? false,
-        enableClaudePluginIntegration:
-          serverData.enableClaudePluginIntegration ?? false,
-        silentStartup: serverData.silentStartup ?? false,
-        skipClaudeOnboarding: serverData.skipClaudeOnboarding ?? false,
-        preserveCodexOfficialAuthOnSwitch:
-          serverData.preserveCodexOfficialAuthOnSwitch ?? false,
-        unifyCodexSessionHistory: serverData.unifyCodexSessionHistory ?? false,
-        codexStackClassicTools: serverData.codexStackClassicTools ?? true,
-        claudeConfigDir: sanitizeDir(serverData.claudeConfigDir),
-        codexConfigDir: sanitizeDir(serverData.codexConfigDir),
-        geminiConfigDir: sanitizeDir(serverData.geminiConfigDir),
-        grokConfigDir: sanitizeDir(serverData.grokConfigDir),
-        opencodeConfigDir: sanitizeDir(serverData.opencodeConfigDir),
-        openclawConfigDir: sanitizeDir(serverData.openclawConfigDir),
-        piConfigDir: sanitizeDir(serverData.piConfigDir),
-        language: normalizedLanguage,
-      };
-
-      savedSettingsRef.current = normalized;
-      setSettingsState(normalized);
+      setSettingsState(normalizeSettings(serverData, readPersistedLanguage));
       syncLanguage(initialLanguageRef.current);
     },
     [readPersistedLanguage, syncLanguage],

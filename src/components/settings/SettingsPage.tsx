@@ -37,6 +37,8 @@ import { BackupListSection } from "@/components/settings/BackupListSection";
 import { WebdavSyncSection } from "@/components/settings/WebdavSyncSection";
 import { AboutSection } from "@/components/settings/AboutSection";
 import { RoutingSection } from "@/components/settings/sections/RoutingSection";
+import { PrivacyFilterConfigPanel } from "@/components/settings/PrivacyFilterConfigPanel";
+import { IpDiagnostics } from "@/components/settings/IpDiagnostics";
 import { LogConfigPanel } from "@/components/settings/LogConfigPanel";
 import { GeneralSection } from "@/components/settings/sections/GeneralSection";
 import {
@@ -417,8 +419,14 @@ export function SettingsPage({
         );
       case "routing":
       case "network":
-        // 全局出站代理已收进 RoutingSection 的手风琴（第三版形态）
-        return <RoutingSection onOpenApp={onOpenApp} />;
+        // IP 诊断（上游新能力，独立页内卡片）
+        return (
+          <>
+            <IpDiagnostics />
+            {/* 全局出站代理已收进 RoutingSection 的手风琴（第三版形态） */}
+            <RoutingSection onOpenApp={onOpenApp} />
+          </>
+        );
       case "data":
         return (
           <>
@@ -456,6 +464,7 @@ export function SettingsPage({
                 <BackupListSection
                   backupIntervalHours={settings.backupIntervalHours}
                   backupRetainCount={settings.backupRetainCount}
+                  backupMaxTotalMb={settings.backupMaxTotalMb}
                   onSettingsChange={(updates) => handleAutoSave(updates)}
                 />
               </div>
@@ -476,6 +485,15 @@ export function SettingsPage({
                   onAutoSave={handleAutoSave}
                 />
               </div>
+            </SettingsBlock>
+            <SettingsBlock
+              title={t("settings.advanced.privacyFilter.title")}
+              help={{
+                title: t("settings.advanced.privacyFilter.title"),
+                body: t("settings.advanced.privacyFilter.description"),
+              }}
+            >
+              <PrivacyFilterConfigPanel />
             </SettingsBlock>
             <SettingsBlock
               collapsible
@@ -502,7 +520,13 @@ export function SettingsPage({
           </>
         );
       case "about":
-        return <AboutSection isPortable={isPortable} />;
+        return (
+          <AboutSection
+            isPortable={isPortable}
+            autoUpdateEnabled={settings?.autoUpdateEnabled ?? false}
+            onAutoSave={handleAutoSave}
+          />
+        );
     }
   };
 

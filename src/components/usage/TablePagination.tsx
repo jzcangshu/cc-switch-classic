@@ -11,6 +11,10 @@ interface TablePaginationProps {
   /** 总条数，显示在左侧 */
   total: number;
   onPageChange: (page: number) => void;
+  /** 可选：页大小与可选项（插件页用） */
+  pageSize?: number;
+  pageSizeOptions?: readonly number[];
+  onPageSizeChange?: (size: number) => void;
 }
 
 const NAV_BUTTON =

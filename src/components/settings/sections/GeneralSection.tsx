@@ -13,6 +13,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import type { SettingsFormState } from "@/hooks/useSettings";
+import { LANGUAGES } from "@/i18n/languages";
 import { useTheme } from "@/components/theme-provider";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -37,15 +38,6 @@ import {
   SettingsCard,
   SettingsSwitchRow,
 } from "@/components/settings/SettingsLayout";
-
-type Language = SettingsFormState["language"];
-
-const LANGUAGES: { value: Language; labelKey: string }[] = [
-  { value: "zh", labelKey: "settings.languageOptionChinese" },
-  { value: "zh-TW", labelKey: "settings.languageOptionTraditionalChinese" },
-  { value: "en", labelKey: "settings.languageOptionEnglish" },
-  { value: "ja", labelKey: "settings.languageOptionJapanese" },
-];
 
 interface GeneralSectionProps {
   settings: SettingsFormState;
@@ -87,14 +79,12 @@ export function GeneralSection({
         <div className="inline-flex flex-wrap gap-1 rounded-md border border-border bg-background p-1">
           {LANGUAGES.map((language) => (
             <Button
-              key={language.value}
+              key={language.id}
               type="button"
               size="sm"
-              variant={
-                settings.language === language.value ? "default" : "ghost"
-              }
-              aria-pressed={settings.language === language.value}
-              onClick={() => void onAutoSave({ language: language.value })}
+              variant={settings.language === language.id ? "default" : "ghost"}
+              aria-pressed={settings.language === language.id}
+              onClick={() => void onAutoSave({ language: language.id })}
               className="min-w-[96px]"
             >
               {t(language.labelKey)}

@@ -85,7 +85,6 @@ export function SkillsIcon({ size = 16, className = "" }: IconProps) {
   );
 }
 
-// MCP icon uses inline SVG to support currentColor for hover effects
 export function McpIcon({ size = 16, className = "" }: IconProps) {
   return (
     <svg

@@ -259,13 +259,16 @@ export function QuotaLines({
             type="button"
             title={title}
             aria-label={t("quota.clickToRefresh")}
+            // 用 aria-disabled 不用 disabled：禁用的按钮在 Chromium 里可能收不到
+            // mouseleave，转圈时把鼠标移走，hover 态就解不开了
             aria-busy={busy}
-            disabled={busy}
+            aria-disabled={busy}
             onClick={(event) => {
               event.stopPropagation();
+              if (busy) return;
               refresh.start(onRefresh());
             }}
-            className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-muted aria-disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {refresh.phase === "succeeded" || refresh.phase === "failed" ? (
               <ResultIcon

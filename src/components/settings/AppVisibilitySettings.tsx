@@ -32,6 +32,9 @@ const APP_META: Record<AppId, { icon: string; nameKey: string }> = {
   agy: { icon: "antigravity", nameKey: "apps.agy" },
   omp: { icon: "omp", nameKey: "apps.omp" },
   dsh: { icon: "deepseek", nameKey: "apps.dsh" },
+  workbuddy: { icon: "workbuddy", nameKey: "apps.workbuddy" },
+  codebuddy: { icon: "codebuddy", nameKey: "apps.codebuddy" },
+  zcode: { icon: "zcode", nameKey: "apps.zcode" },
 };
 
 const APP_CONFIG = APP_IDS.map((id) => ({ id, ...APP_META[id] }));

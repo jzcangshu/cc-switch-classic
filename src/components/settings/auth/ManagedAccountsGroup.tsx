@@ -35,11 +35,11 @@ export interface GroupAccountRow {
   id: string;
   login: string;
   avatarUrl?: string | null;
-  /** 第二行的片段，用「·」连起来：域名、登录日期；需要重新登录时是原因 */
+  /** 第二行的片段，用「·」连起来：套餐、域名、登录日期；需要重新登录时是原因 */
   details: React.ReactNode[];
   isDefault: boolean;
   needsReauth: boolean;
-  /** 在用这个账号的供应商（第二行末尾写「N 个供应商在用」，悬停列名字） */
+  /** 在用这个账号的供应商（第三行写「N 个供应商在用」，悬停列名字） */
   users: ManagedAccountUser[];
   /** 右侧的额度（AccountQuotaColumn）；需要重新登录的账号不传 */
   quota?: React.ReactNode;
@@ -61,7 +61,14 @@ export interface GroupLoginFlow {
   > | null;
   error: string | null;
   onCancel: () => void;
+  /** 等待块里取消按钮的文案（CodeBuddy 退出过原登录时是「恢复原来的登录」） */
+  cancelLabel?: string;
   onRetry: () => void;
+  /** 没有验证码时等待块里的说明（默认是「已在浏览器打开登录页」；CodeBuddy 是在终端里登录） */
+  pendingNote?: string;
+  /** 等待块里「重新打开」按钮的文案和动作（默认重新打开登录页） */
+  reopenLabel?: string;
+  onReopen?: () => void;
   /** 等待块里浏览器说明下面的附加内容（Claude 官方账号：浏览器回不到本机时粘贴代码） */
   extra?: React.ReactNode;
 }
@@ -102,11 +109,13 @@ interface ManagedAccountsGroupProps {
   /** 只给「需要重新登录」的账号显示（Claude 官方账号：重新登录会替换掉原来的登录，凭据好好的时候不该点到） */
   reauthOnlyWhenExpired?: boolean;
   onReauth: (accountId: string) => void;
-  /** 不传就没有「设为默认」（Claude 官方账号：用哪个号由卡片决定） */
+  /** 不传就没有「设为默认」（Claude 官方账号用哪个号由卡片决定；CodeBuddy 在供应商列表里切换） */
   onSetDefault?: (accountId: string) => void;
   settingDefault: boolean;
   /** ⋯ 菜单里的「删除全部账号」（不传就没有菜单；xAI/agy 多账号组在用） */
   onRemoveAll?: () => void;
+  /** 账号行右侧只用 ⋯ 菜单（新接入的 CodeBuddy / WorkBuddy 用上游 v4.0.44 的版式） */
+  accountMenu?: boolean;
   onRemove: (accountId: string, login: string) => void;
   removing: boolean;
   login: GroupLoginFlow;
@@ -149,6 +158,7 @@ export function ManagedAccountsGroup({
   onSetDefault,
   settingDefault,
   onRemoveAll,
+  accountMenu = false,
   onRemove,
   removing,
   login,
@@ -384,6 +394,7 @@ export function ManagedAccountsGroup({
             loginBlockedId={loginBlocked ? blockedId : undefined}
             settingDefault={settingDefault}
             removing={removing}
+            menuActions={accountMenu}
             onReauth={reauth}
             onSetDefault={onSetDefault}
             onRemove={onRemove}
@@ -438,47 +449,52 @@ export function ManagedAccountsGroup({
                 size="compact"
                 onClick={login.onCancel}
               >
-                {t("common.cancel", { defaultValue: "取消" })}
+                {login.cancelLabel ??
+                  t("common.cancel", { defaultValue: "取消" })}
               </Button>
             </div>
             {login.deviceCode && !login.deviceCode.user_code && (
               <div className="flex flex-wrap items-center gap-2 text-caption text-fg-2">
                 <span className="min-w-0 flex-1">
-                  {linkOnly
-                    ? t("authCenter.pending.linkNote", {
-                        defaultValue:
-                          "登录链接已复制。在你要用的浏览器里打开，登录并同意授权后这里会自动更新。",
-                      })
-                    : t("authCenter.pending.browserNote", {
-                        defaultValue:
-                          "已在浏览器打开 {{service}} 的登录页，登录并同意授权后这里会自动更新。",
-                        service: name,
-                      })}
+                  {login.pendingNote ??
+                    (linkOnly
+                      ? t("authCenter.pending.linkNote", {
+                          defaultValue:
+                            "登录链接已复制。在你要用的浏览器里打开，登录并同意授权后这里会自动更新。",
+                        })
+                      : t("authCenter.pending.browserNote", {
+                          defaultValue:
+                            "已在浏览器打开 {{service}} 的登录页，登录并同意授权后这里会自动更新。",
+                          service: name,
+                        }))}
                 </span>
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="compact"
-                  className="gap-1"
-                  onClick={() => void copyLink()}
-                >
-                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  {t("authCenter.pending.copyLink", {
-                    defaultValue: "复制登录链接",
-                  })}
-                </Button>
-                {!linkOnly && (
+                {verificationUri && (
                   <Button
                     type="button"
                     variant="quiet"
                     size="compact"
                     className="gap-1"
-                    onClick={openPage}
+                    onClick={() => void copyLink()}
+                  >
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    {t("authCenter.pending.copyLink", {
+                      defaultValue: "复制登录链接",
+                    })}
+                  </Button>
+                )}
+                {(login.onReopen || !linkOnly) && (
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="compact"
+                    className="gap-1"
+                    onClick={login.onReopen ?? openPage}
                   >
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    {t("authCenter.pending.reopen", {
-                      defaultValue: "重新打开登录页",
-                    })}
+                    {login.reopenLabel ??
+                      t("authCenter.pending.reopen", {
+                        defaultValue: "重新打开登录页",
+                      })}
                   </Button>
                 )}
               </div>
@@ -648,6 +664,8 @@ interface AccountRowProps {
   loginBlockedId?: string;
   settingDefault: boolean;
   removing: boolean;
+  /** 行尾动作收进 ⋯ 菜单（上游 v4.0.44 版式，新接入的 CodeBuddy / WorkBuddy 在用） */
+  menuActions?: boolean;
   onReauth: (accountId: string) => void;
   onSetDefault?: (accountId: string) => void;
   onRemove: (accountId: string, login: string) => void;
@@ -663,6 +681,7 @@ function AccountRow({
   loginBlockedId,
   settingDefault,
   removing,
+  menuActions = false,
   onReauth,
   onSetDefault,
   onRemove,
@@ -676,7 +695,7 @@ function AccountRow({
   return (
     <div
       data-account-row={account.id}
-      className="flex min-h-[56px] items-center gap-3 border-t border-border py-2 pe-2.5 ps-4"
+      className="auth-account-row flex min-h-[56px] items-center gap-3 border-t border-border py-2 pe-2.5 ps-4"
     >
       <AccountAvatar login={account.login} avatarUrl={account.avatarUrl} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -699,73 +718,169 @@ function AccountRow({
             </span>
           )}
         </div>
-        <div
-          id={subId}
-          className="flex min-w-0 items-center text-caption text-fg-2"
-        >
-          <span className="min-w-0 truncate">
+        {account.details.length > 0 && (
+          <div id={subId} className="min-w-0 truncate text-caption text-fg-2">
             {account.details.map((part, index) => (
               <React.Fragment key={index}>
                 {index > 0 && separator}
                 {part}
               </React.Fragment>
             ))}
-            {account.details.length > 0 && account.users.length > 0
-              ? separator
-              : null}
-          </span>
-          <ManagedAccountUsage users={account.users} />
-        </div>
+          </div>
+        )}
+        {/* 单独一行：跟在第二行后面时，窄窗口里会把域名、登录日期挤成省略号 */}
+        {account.users.length > 0 && (
+          <div className="flex min-w-0">
+            <ManagedAccountUsage
+              users={account.users}
+              className="min-w-0 shrink truncate text-fg-3"
+            />
+          </div>
+        )}
       </div>
 
-      {!account.needsReauth && account.quota}
+      {!account.needsReauth && account.quota && (
+        <div className="auth-account-quota flex shrink-0 items-center gap-3">
+          {account.quota}
+        </div>
+      )}
 
-      {canReauth && (
+      {!menuActions && (
+        <>
+          {canReauth && (
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              className="gap-1"
+              aria-disabled={busy || Boolean(loginBlockedId) || undefined}
+              aria-describedby={busy ? pendingId : (loginBlockedId ?? subId)}
+              onClick={() => onReauth(account.id)}
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              {t("authCenter.reauth", { defaultValue: "重新登录" })}
+            </Button>
+          )}
+
+          {canSetDefault && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="compact"
+              disabled={settingDefault}
+              onClick={() => onSetDefault(account.id)}
+            >
+              {setDefaultLabel ??
+                t("authCenter.setDefault", { defaultValue: "设为默认" })}
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-compact"
+            className="text-fg-2 hover:text-danger-text"
+            disabled={removing || Boolean(account.removeDisabledReason)}
+            title={
+              account.removeDisabledReason ??
+              t("authCenter.removeAccountTitle", { defaultValue: "移除账号" })
+            }
+            aria-label={
+              account.removeLabel ??
+              t("authCenter.removeAccountTitle", { defaultValue: "移除账号" })
+            }
+            onClick={() => onRemove(account.id, account.login)}
+          >
+            <X className="h-4 w-4" strokeWidth={1.5} />
+          </Button>
+        </>
+      )}
+
+      {/* 上游 v4.0.44 版式：行尾动作收进 ⋯ 菜单（新接入的 CodeBuddy / WorkBuddy 在用）；
+          需要重新登录的账号仍给行内按钮，省得点开菜单才知道过期了 */}
+      {menuActions && account.needsReauth && canReauth && (
         <Button
           type="button"
-          variant="outline"
+          variant="neutral"
           size="compact"
-          className="gap-1"
           aria-disabled={busy || Boolean(loginBlockedId) || undefined}
           aria-describedby={busy ? pendingId : (loginBlockedId ?? subId)}
           onClick={() => onReauth(account.id)}
         >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
           {t("authCenter.reauth", { defaultValue: "重新登录" })}
         </Button>
       )}
 
-      {canSetDefault && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="compact"
-          disabled={settingDefault}
-          onClick={() => onSetDefault(account.id)}
-        >
-          {setDefaultLabel ??
-            t("authCenter.setDefault", { defaultValue: "设为默认" })}
-        </Button>
+      {menuActions && (
+        <DropdownMenu>
+          <HoverTip content={t("common.more", { defaultValue: "更多" })}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="quiet"
+                size="icon-compact"
+                aria-label={t("authCenter.accountMenu", {
+                  defaultValue: "{{login}} 的更多操作",
+                  login: account.login,
+                })}
+              >
+                <MoreHorizontal className="h-[15px] w-[15px]" />
+              </Button>
+            </DropdownMenuTrigger>
+          </HoverTip>
+          <DropdownMenuContent
+            align="end"
+            className="min-w-[148px] rounded-panel bg-surface p-1 shadow-v7-md"
+          >
+            {canSetDefault && (
+              <DropdownMenuItem
+                disabled={settingDefault}
+                onSelect={() => onSetDefault?.(account.id)}
+                className="h-[30px] rounded-control px-2.5 text-body"
+              >
+                {setDefaultLabel ??
+                  t("authCenter.setDefault", { defaultValue: "设为默认" })}
+              </DropdownMenuItem>
+            )}
+            {canReauth && (
+              <DropdownMenuItem
+                disabled={busy || Boolean(loginBlockedId)}
+                onSelect={() => onReauth(account.id)}
+                className="min-h-[30px] flex-col items-start justify-center gap-0 rounded-control px-2.5 text-body data-[disabled]:opacity-100"
+              >
+                <span className={cn((busy || loginBlockedId) && "text-fg-3")}>
+                  {t("authCenter.reauth", { defaultValue: "重新登录" })}
+                </span>
+                {busy && (
+                  <span className="text-caption text-fg-3">
+                    {t("authCenter.busyHint", {
+                      defaultValue: "先完成或取消正在进行的登录",
+                    })}
+                  </span>
+                )}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={removing || Boolean(account.removeDisabledReason)}
+              onSelect={() => onRemove(account.id, account.login)}
+              className={cn(
+                "min-h-[30px] flex-col items-start justify-center gap-0 rounded-control px-2.5 text-body text-danger-text focus:text-danger-text",
+                account.removeDisabledReason && "data-[disabled]:opacity-100",
+              )}
+            >
+              <span className={cn(account.removeDisabledReason && "text-fg-3")}>
+                {account.removeLabel ??
+                  t("authCenter.removeAccount", { defaultValue: "删除账号…" })}
+              </span>
+              {account.removeDisabledReason && (
+                <span className="text-caption text-fg-3">
+                  {account.removeDisabledReason}
+                </span>
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-compact"
-        className="text-fg-2 hover:text-danger-text"
-        disabled={removing || Boolean(account.removeDisabledReason)}
-        title={
-          account.removeDisabledReason ??
-          t("authCenter.removeAccountTitle", { defaultValue: "移除账号" })
-        }
-        aria-label={
-          account.removeLabel ??
-          t("authCenter.removeAccountTitle", { defaultValue: "移除账号" })
-        }
-        onClick={() => onRemove(account.id, account.login)}
-      >
-        <X className="h-4 w-4" strokeWidth={1.5} />
-      </Button>
     </div>
   );
 }

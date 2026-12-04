@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Copy, Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { fieldClass } from "@/components/ui/input";
+import { copyText } from "@/lib/clipboard";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { REQUIRED_LABEL } from "./BasicFormFields";
 
@@ -13,6 +15,10 @@ interface ApiKeyInputProps {
   required?: boolean;
   label?: string;
   id?: string;
+  /** 标签行右侧（「获取 API Key ↗」） */
+  labelAside?: React.ReactNode;
+  /** 输入框下方的说明文字 */
+  hint?: React.ReactNode;
 }
 
 const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
@@ -23,21 +29,50 @@ const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   required = false,
   label = "API Key",
   id = "apiKey",
+  labelAside,
+  hint,
 }) => {
   const { t } = useTranslation();
   const [showKey, setShowKey] = useState(false);
+  // 复制和显示条件都按 trim 后判断，与表单「是否已填」的校验保持一致
+  const trimmedValue = value.trim();
+
+  const handleCopy = async () => {
+    try {
+      await copyText(trimmedValue);
+      toast.success(t("apiKeyInput.copied"));
+    } catch {
+      toast.error(t("apiKeyInput.copyFailed"));
+    }
+  };
 
   return (
     <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className={cn(
-          "block text-sm font-medium text-foreground",
-          required && REQUIRED_LABEL,
-        )}
-      >
-        {label}
-      </label>
+      <div className="flex items-center justify-between gap-2">
+        <label
+          htmlFor={id}
+          className={cn(
+            "block text-caption font-medium text-fg-1",
+            required && REQUIRED_LABEL,
+          )}
+        >
+          {label}
+        </label>
+        {/* 复制在前、获取链接在后：Key 为空时复制按钮消失，链接不跳位 */}
+        <div className="flex items-center gap-3">
+          {!disabled && trimmedValue && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="flex items-center gap-1 text-caption text-fg-2 transition-colors hover:text-fg-1"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {t("common.copy")}
+            </button>
+          )}
+          {labelAside}
+        </div>
+      </div>
       <div className="relative">
         <input
           type={showKey ? "text" : "password"}
@@ -56,7 +91,7 @@ const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           spellCheck={false}
           className={cn(
             fieldClass,
-            "h-9 pe-10",
+            "h-8 pe-10",
             disabled && "border-border bg-subtle text-fg-3 opacity-100",
           )}
         />
@@ -71,6 +106,7 @@ const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           </button>
         )}
       </div>
+      {hint && <p className="text-caption text-fg-2">{hint}</p>}
     </div>
   );
 };

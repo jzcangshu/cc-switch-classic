@@ -34,6 +34,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { AppId } from "@/lib/api";
+import { settingsApi } from "@/lib/api";
 import { providersApi } from "@/lib/api/providers";
 import type { ToolInstallationReport } from "@/lib/api/settings";
 import type { VisibleApps } from "@/types";
@@ -99,10 +100,17 @@ const SOURCE_LABEL: Record<string, string> = {
   pip: "pip",
 };
 
-type Row = { kind: "tool"; tool: ToolName } | { kind: "desktop" };
+type Row =
+  | { kind: "tool"; tool: ToolName }
+  | { kind: "desktop" }
+  | { kind: "workbuddy" }
+  | { kind: "zcode" };
 
 const ROW_BY_APP = Object.fromEntries([
   ["claude-desktop", { kind: "desktop" }],
+  // WorkBuddy / ZCode 是桌面应用，没有命令可探：按配置目录在不在判断「装没装」
+  ["workbuddy", { kind: "workbuddy" }],
+  ["zcode", { kind: "zcode" }],
   ...TOOL_NAMES.map((tool) => [TOOL_APP_IDS[tool], { kind: "tool", tool }]),
 ]) as Record<AppId, Row>;
 
@@ -119,7 +127,13 @@ function isToolPresent(
 }
 
 const rowKey = (row: Row): AppId =>
-  row.kind === "desktop" ? "claude-desktop" : TOOL_APP_IDS[row.tool];
+  row.kind === "tool"
+    ? TOOL_APP_IDS[row.tool]
+    : row.kind === "workbuddy"
+      ? "workbuddy"
+      : row.kind === "zcode"
+        ? "zcode"
+        : "claude-desktop";
 
 const CARD_CLASS =
   "flex h-full min-h-[9.5rem] flex-col rounded-panel border border-border bg-surface p-4";
@@ -159,6 +173,18 @@ export function AppsPage({ embedded = false }: AppsPageProps = {}) {
     queryFn: () => providersApi.getClaudeDesktopStatus(),
     staleTime: 30_000,
   });
+  // WorkBuddy / ZCode 是桌面应用：用配置目录在不在判断装没装
+  const { data: workbuddyStatus, isPending: isWorkbuddyStatusPending } =
+    useQuery({
+      queryKey: ["config-status", "workbuddy"],
+      queryFn: () => settingsApi.getConfigStatus("workbuddy"),
+      staleTime: 30_000,
+    });
+  const { data: zcodeStatus, isPending: isZcodeStatusPending } = useQuery({
+    queryKey: ["config-status", "zcode"],
+    queryFn: () => settingsApi.getConfigStatus("zcode"),
+    staleTime: 30_000,
+  });
 
   // 按「已安装 / 未安装」分两组。Claude Desktop 没有命令可探，用后端按数据目录 / 应用包推断的结果。
   // 首次探测还没出结果时不分组，免得各卡片探完一个跳一个；之后重新检查时沿用上次结果，位置不动。
@@ -166,9 +192,20 @@ export function AppsPage({ embedded = false }: AppsPageProps = {}) {
     if (row.kind === "desktop") {
       return isDesktopStatusPending ? null : Boolean(desktopStatus?.installed);
     }
+    if (row.kind === "workbuddy") {
+      return isWorkbuddyStatusPending ? null : Boolean(workbuddyStatus?.exists);
+    }
+    if (row.kind === "zcode") {
+      return isZcodeStatusPending ? null : Boolean(zcodeStatus?.exists);
+    }
     const info = tools.toolVersionByName.get(row.tool);
     if (!info && tools.isLoadingTools) return null;
-    return isToolPresent(info, tools.installReports?.[row.tool]);
+    return isToolPresent(
+      info,
+      tools.installReports?.[row.tool] as unknown as
+        | ToolInstallationReport
+        | undefined,
+    );
   };
   // 两组共用一份顺序（拖动后写进设置，侧栏也按它排），每组只是按装没装过滤
   const appOrder = orderAppIds(settings?.appOrder);
@@ -359,7 +396,21 @@ export function AppsPage({ embedded = false }: AppsPageProps = {}) {
   );
 
   const renderRow = (row: Row) =>
-    row.kind === "desktop" ? (
+    row.kind === "workbuddy" ? (
+      <DesktopAppCard
+        app="workbuddy"
+        status={workbuddyStatus}
+        helpKey="appsPage.workbuddyHelp"
+        visibility={visibilitySwitch("workbuddy")}
+      />
+    ) : row.kind === "zcode" ? (
+      <DesktopAppCard
+        app="zcode"
+        status={zcodeStatus}
+        helpKey="appsPage.zcodeHelp"
+        visibility={visibilitySwitch("zcode")}
+      />
+    ) : row.kind === "desktop" ? (
       <DesktopCard
         status={desktopStatus}
         visibility={visibilitySwitch("claude-desktop")}
@@ -585,6 +636,55 @@ function DesktopCard({
   );
 }
 
+/**
+ * 桌面应用卡（WorkBuddy / ZCode）：没有命令行可装可升级，应用自己更新；
+ * 这里只按配置目录在不在显示「已接入 / 未接入」，外加侧栏显示开关。
+ */
+function DesktopAppCard({
+  app,
+  status,
+  helpKey,
+  visibility,
+}: {
+  app: "workbuddy" | "zcode";
+  status: { exists: boolean } | undefined;
+  helpKey: string;
+  visibility: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const label = status?.exists
+    ? t("appsPage.desktopConnected")
+    : t("appsPage.desktopNotConnected");
+  return (
+    <div data-tool-row={app} className={CARD_CLASS}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <AppGlyph app={app} size={20} badgeClassName="bg-subtle" />
+          <div className="min-w-0">
+            <div className="truncate text-body font-medium text-fg-1">
+              <span>{APP_DISPLAY_NAME[app]}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">{visibility}</div>
+      </div>
+      <div className="mt-auto flex items-center gap-1.5 pt-3 text-caption text-fg-2">
+        <span
+          className={cn(
+            "rounded-[5px] px-1.5 text-badge leading-5",
+            status?.exists
+              ? "bg-success-soft text-success-text"
+              : "bg-subtle text-fg-2",
+          )}
+        >
+          {label}
+        </span>
+        <HelpTip title={APP_DISPLAY_NAME[app]}>{t(helpKey)}</HelpTip>
+      </div>
+    </div>
+  );
+}
+
 function ToolCard({
   tool,
   tools,
@@ -606,8 +706,9 @@ function ToolCard({
 }) {
   const { t } = useTranslation();
   const info = tools.toolVersionByName.get(tool);
-  const report: ToolInstallationReport | undefined =
-    tools.installReports?.[tool];
+  const report: ToolInstallationReport | undefined = tools.installReports?.[
+    tool
+  ] as unknown as ToolInstallationReport | undefined;
   const defaultInstall =
     report?.installs.find((install) => install.is_path_default) ??
     report?.installs[0];

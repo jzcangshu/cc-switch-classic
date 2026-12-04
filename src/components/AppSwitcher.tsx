@@ -41,6 +41,9 @@ const APP_ICON_NAME: Record<AppId, string> = {
   agy: "antigravity",
   omp: "omp",
   dsh: "deepseek",
+  workbuddy: "WorkBuddy",
+  codebuddy: "CodeBuddy",
+  zcode: "ZCode",
 };
 
 const APP_DISPLAY_NAME: Record<AppId, string> = {
@@ -59,6 +62,9 @@ const APP_DISPLAY_NAME: Record<AppId, string> = {
   agy: "Antigravity",
   omp: "Oh My Pi",
   dsh: "DeepSeek Harness",
+  workbuddy: "WorkBuddy",
+  codebuddy: "CodeBuddy",
+  zcode: "ZCode",
 };
 
 /** 应用图标 + 角标（Claude Code / Desktop 用角标区分终端与桌面） */

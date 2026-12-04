@@ -49,6 +49,7 @@ import { sessionMenuItemClass } from "../SessionItem";
 import {
   buildCdResumeCommand,
   canDeleteSession,
+  nativeDeleteHintKey,
   formatClock,
   formatShortDateTime,
   isSessionAppId,
@@ -115,6 +116,8 @@ export const SessionReaderHeader = memo(function SessionReaderHeader({
   const isCodex = session.providerId === "codex";
   const command = session.resumeCommand;
   const deletable = canDeleteSession(session);
+  // 只能在原软件里删的会话：说明去哪里删（与列表项的提示同一来源）
+  const deleteHintKey = nativeDeleteHintKey(session);
 
   const launchLabel = launchTerminal
     ? t("sessionManager.resumeIn", {
@@ -342,6 +345,22 @@ export const SessionReaderHeader = memo(function SessionReaderHeader({
         <DropdownMenuItem className={sessionMenuItemClass} onSelect={onReload}>
           {t("sessionManager.reload", { defaultValue: "重新读取" })}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className={cn(
+            sessionMenuItemClass,
+            deletable ? "text-danger-text" : "text-fg-3",
+          )}
+          disabled={!deletable}
+          onSelect={onDelete}
+        >
+          {t("sessionManager.deleteEllipsis", { defaultValue: "删除…" })}
+        </DropdownMenuItem>
+        {!deletable && deleteHintKey && (
+          <p className="px-2.5 pb-1.5 text-caption text-fg-2">
+            {t(deleteHintKey)}
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
