@@ -220,9 +220,8 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // 延迟1秒后检查，避免影响启动体验
     const timer = setTimeout(() => {
-      checkUpdate().catch((err) =>
-        notifyBackgroundTaskFailed("updateCheck", err),
-      );
+      // 经典行为：启动时的自动检查失败静默忽略（离线很常见），手动检查才报错
+      checkUpdate().catch(console.error);
     }, 1000);
 
     return () => clearTimeout(timer);

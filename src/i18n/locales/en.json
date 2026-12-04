@@ -460,6 +460,8 @@
     }
   },
   "settings": {
+    "dshConfigDir": "DeepSeek Harness Configuration Directory",
+    "zcodeConfigDir": "ZCode Configuration Directory",
     "configDirectoryOverride": "Custom config directory",
     "title": "Settings",
     "coreVersion": "Core",
@@ -934,9 +936,6 @@
     "languageOptionTraditionalChinese": "繁體中文",
     "languageOptionEnglish": "English",
     "languageOptionJapanese": "日本語",
-    "languageOptionTurkish": "Türkçe",
-    "languageOptionKorean": "한국어",
-    "languageOptionRussian": "Русский",
     "windowBehavior": "Window Behavior",
     "windowBehaviorHint": "Configure window minimize and Claude plugin integration policies.",
     "launchOnStartup": "Launch on Startup",
@@ -1209,7 +1208,6 @@
       "symlink": "Symlink",
       "copy": "Copy Files"
     },
-    "languageOptionGerman": "Deutsch",
     "copilotVscode": {
       "enable": "Apply to VS Code Copilot extension",
       "description": "Automatically apply the CLI's added models and API keys to all detected VS Code profiles. Provider changes sync automatically.",
@@ -5639,7 +5637,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "Couldn't check for CC Switch updates",
-      "description": "At startup CC Switch contacts dl.ccswitch.io (with github.com as a fallback) to look for a new version, and this time it failed: {{detail}}. Nothing else is affected; if your network or firewall blocks it, you can ignore this."
+      "description": "At startup CC Switch reads the latest.json manifest on GitHub (with the releases API as a fallback) to look for a new version, and this time it failed: {{detail}}. Nothing else is affected; if your network or firewall blocks it, you can ignore this."
     },
     "modelsDevSyncFailed": {
       "title": "Couldn't sync model pricing",

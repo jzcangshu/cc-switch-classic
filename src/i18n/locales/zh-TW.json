@@ -460,6 +460,8 @@
     }
   },
   "settings": {
+    "dshConfigDir": "DeepSeek Harness 設定目錄",
+    "zcodeConfigDir": "ZCode 設定目錄",
     "configDirectoryOverride": "手動指定設定目錄",
     "title": "設定",
     "coreVersion": "核心",
@@ -934,9 +936,6 @@
     "languageOptionTraditionalChinese": "繁體中文",
     "languageOptionEnglish": "English",
     "languageOptionJapanese": "日本語",
-    "languageOptionTurkish": "Türkçe",
-    "languageOptionKorean": "한국어",
-    "languageOptionRussian": "Русский",
     "windowBehavior": "視窗行為",
     "windowBehaviorHint": "設定視窗最小化與 Claude 外掛程式連動策略。",
     "launchOnStartup": "開機自動啟動",
@@ -1209,7 +1208,6 @@
       "symlink": "軟連結",
       "copy": "檔案複製"
     },
-    "languageOptionGerman": "Deutsch",
     "copilotVscode": {
       "enable": "套用至 VS Code Copilot 外掛程式",
       "description": "開啟後自動將 CLI 中已加入的模型和金鑰套用至偵測到的全部 VS Code 設定，後續供應商變更自動同步。",
@@ -5639,7 +5637,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "檢查 CC Switch 更新失敗",
-      "description": "CC Switch 啟動時會存取 dl.ccswitch.io（備用 github.com）查詢有沒有新版本，這次沒有成功：{{detail}}。不影響其他功能；如果是網路或防火牆攔截了，可以忽略。"
+      "description": "CC Switch 啟動時會存取 GitHub 上的 latest.json 更新清單（備用 releases API）查詢有沒有新版本，這次沒有成功：{{detail}}。不影響其他功能；如果是網路或防火牆攔截了，可以忽略。"
     },
     "modelsDevSyncFailed": {
       "title": "同步模型定價失敗",

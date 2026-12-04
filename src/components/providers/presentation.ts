@@ -860,7 +860,7 @@ export function buildAdditiveSections(input: AdditiveInput): ProviderSection[] {
   const { app, t, providers, actions } = input;
   const added: ProviderSection["items"] = [];
   const available: ProviderSection["items"] = [];
-  // Copilot CLI 的官方卡：仍是启动式（只有「打开终端」），并进「已添加」排在最前
+  // Copilot CLI 的官方卡：仍是启动式（只有「打开终端」），经典版单独一组排在最前
   const official: ProviderSection["items"] = [];
   const piBlocked =
     appHas(app, "piFamily") && input.piStateUnavailable

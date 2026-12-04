@@ -718,23 +718,49 @@ function AccountRow({
             </span>
           )}
         </div>
-        {account.details.length > 0 && (
-          <div id={subId} className="min-w-0 truncate text-caption text-fg-2">
-            {account.details.map((part, index) => (
-              <React.Fragment key={index}>
-                {index > 0 && separator}
-                {part}
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-        {/* 单独一行：跟在第二行后面时，窄窗口里会把域名、登录日期挤成省略号 */}
-        {account.users.length > 0 && (
-          <div className="flex min-w-0">
-            <ManagedAccountUsage
-              users={account.users}
-              className="min-w-0 shrink truncate text-fg-3"
-            />
+        {menuActions ? (
+          <>
+            {account.details.length > 0 && (
+              <div
+                id={subId}
+                className="min-w-0 truncate text-caption text-fg-2"
+              >
+                {account.details.map((part, index) => (
+                  <React.Fragment key={index}>
+                    {index > 0 && separator}
+                    {part}
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+            {/* 单独一行：跟在第二行后面时，窄窗口里会把域名、登录日期挤成省略号 */}
+            {account.users.length > 0 && (
+              <div className="flex min-w-0">
+                <ManagedAccountUsage
+                  users={account.users}
+                  className="min-w-0 shrink truncate text-fg-3"
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          // 经典行：域名/登录日期和「N 个供应商在用」并作第二行
+          <div
+            id={subId}
+            className="flex min-w-0 items-center text-caption text-fg-2"
+          >
+            <span className="min-w-0 truncate">
+              {account.details.map((part, index) => (
+                <React.Fragment key={index}>
+                  {index > 0 && separator}
+                  {part}
+                </React.Fragment>
+              ))}
+              {account.details.length > 0 && account.users.length > 0
+                ? separator
+                : null}
+            </span>
+            <ManagedAccountUsage users={account.users} />
           </div>
         )}
       </div>

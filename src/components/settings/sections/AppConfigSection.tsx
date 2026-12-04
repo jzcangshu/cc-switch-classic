@@ -74,7 +74,7 @@ interface AppConfigSectionProps {
   isSaving?: boolean;
   settings: SettingsFormState;
   resolvedDirs: ResolvedDirectories;
-  /** CC Switch 数据目录草稿；与下面九个目录一起点底部「保存」才写入 */
+  /** CC Switch 数据目录草稿；与下面十一个目录一起点底部「保存」才写入 */
   appConfigDir?: string;
   onAutoSave: (updates: Partial<SettingsFormState>) => Promise<boolean>;
   onAppConfigChange: (value?: string) => void;

@@ -1,14 +1,5 @@
 use crate::error::AppError;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_updater::UpdaterExt;
-
-/// 应用更新下载进度（通过 `update-download-progress` 事件发给前端）。
-#[derive(Clone, serde::Serialize)]
-struct UpdateDownloadProgress {
-    downloaded: u64,
-    total: Option<u64>,
-}
-
 /// 开启统一会话历史后，后台把官方会话迁进共享组的那一轮跑完了（或失败）。
 const CODEX_UNIFY_MIGRATION_FINISHED_EVENT: &str = "codex-unify-migration-finished";
 
@@ -125,6 +116,9 @@ pub async fn save_settings(
         != existing.preserve_codex_official_auth_on_switch;
     let next_copilot_vscode = merged.copilot_vscode.clone();
     let previous_copilot_vscode = existing.copilot_vscode.clone();
+    // 已写出的 VSCode 投影要在后续可回滚步骤失败时一起缩回
+    let copilot_vscode_rollback = (next_copilot_vscode != previous_copilot_vscode)
+        .then(|| (next_copilot_vscode.clone(), previous_copilot_vscode.clone()));
     tauri::async_runtime::spawn_blocking(move || {
         crate::copilot_config::save_vscode_settings(
             &previous_copilot_vscode,
@@ -164,6 +158,13 @@ pub async fn save_settings(
             if let Err(rollback_err) = crate::settings::update_settings(rollback) {
                 log::error!("回滚 Codex 聚合设置失败: {rollback_err}");
             }
+            if let Some((current, previous)) = &copilot_vscode_rollback {
+                if let Err(rollback_err) =
+                    crate::copilot_config::save_vscode_settings(current, previous, || Ok(()))
+                {
+                    log::error!("回滚 VSCode 投影失败: {rollback_err}");
+                }
+            }
             return Err(format!(
                 "聚合设置未生效（Codex 配置重写失败） (The aggregation setting did not take effect: rewriting the Codex config failed): {err}"
             ));
@@ -179,6 +180,13 @@ pub async fn save_settings(
                 existing.codex_proxy_without_official_login;
             if let Err(rollback_err) = crate::settings::update_settings(rollback) {
                 log::error!("回滚「暂停使用官方登录」设置失败: {rollback_err}");
+            }
+            if let Some((current, previous)) = &copilot_vscode_rollback {
+                if let Err(rollback_err) =
+                    crate::copilot_config::save_vscode_settings(current, previous, || Ok(()))
+                {
+                    log::error!("回滚 VSCode 投影失败: {rollback_err}");
+                }
             }
             return Err(format!(
                 "「暂停使用官方登录」未生效（Codex 配置重写失败） (\"Pause the official login\" did not take effect: rewriting the Codex config failed): {err}"
@@ -198,6 +206,13 @@ pub async fn save_settings(
                 existing.preserve_codex_official_auth_on_switch;
             if let Err(rollback_err) = crate::settings::update_settings(rollback) {
                 log::error!("回滚「非接管切换时保留官方登录」设置失败: {rollback_err}");
+            }
+            if let Some((current, previous)) = &copilot_vscode_rollback {
+                if let Err(rollback_err) =
+                    crate::copilot_config::save_vscode_settings(current, previous, || Ok(()))
+                {
+                    log::error!("回滚 VSCode 投影失败: {rollback_err}");
+                }
             }
             return Err(format!(
                 "「非接管切换时保留官方登录」未生效（Codex 配置重写失败） (\"Keep official login for direct switches\" did not take effect: rewriting the Codex config failed): {err}"
@@ -415,25 +430,19 @@ pub async fn install_update_and_restart(app: AppHandle) -> Result<bool, String> 
             bytes
         }
         None => {
+            // 复用后台下载（内含单飞守卫与进度事件）：此处直接 download 会和后台循环
+            // 并发下载同一版本，浪费带宽还可能写乱缓存
             log::info!("开始下载应用更新: {}", update.version);
-            let progress_handle = app.clone();
-            let mut downloaded: u64 = 0;
-            update
-                .download(
-                    move |chunk_len, content_len| {
-                        downloaded = downloaded.saturating_add(chunk_len as u64);
-                        let _ = progress_handle.emit(
-                            "update-download-progress",
-                            UpdateDownloadProgress {
-                                downloaded,
-                                total: content_len,
-                            },
-                        );
-                    },
-                    || {},
-                )
-                .await
-                .map_err(|e| format!("下载更新失败: {e}"))?
+            crate::app_update::download_latest(&app).await?;
+            match crate::app_update::pending_bytes_for(&update.version) {
+                Some(bytes) => bytes,
+                None => {
+                    return Err(format!(
+                        "下载更新失败: {} 尚未就绪，请稍后重试",
+                        update.version
+                    ));
+                }
+            }
         }
     };
 
@@ -513,11 +522,9 @@ pub async fn download_app_update(
 /// 升级无法解决，而不是让其反复尝试。
 #[tauri::command]
 pub async fn check_app_update_available(app: AppHandle) -> Result<Option<String>, String> {
-    let updater = app
-        .updater_builder()
-        .build()
-        .map_err(|e| format!("初始化更新器失败: {e}"))?;
-    let update = updater
+    // 必须复用 Classic 更新器：latest.json 的 version 是 Classic 主版本，插件的
+    // 默认比较（对内核版本）永远为假，会误报「已是最新」
+    let update = crate::app_update::build_updater(&app)?
         .check()
         .await
         .map_err(|e| format!("检查更新失败: {e}"))?;

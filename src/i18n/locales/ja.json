@@ -460,6 +460,8 @@
     }
   },
   "settings": {
+    "dshConfigDir": "DeepSeek Harness 設定ディレクトリ",
+    "zcodeConfigDir": "ZCode 設定ディレクトリ",
     "configDirectoryOverride": "設定ディレクトリを指定",
     "title": "設定",
     "coreVersion": "コア",
@@ -934,9 +936,6 @@
     "languageOptionTraditionalChinese": "繁體中文",
     "languageOptionEnglish": "English",
     "languageOptionJapanese": "日本語",
-    "languageOptionTurkish": "Türkçe",
-    "languageOptionKorean": "한국어",
-    "languageOptionRussian": "Русский",
     "windowBehavior": "ウィンドウ動作",
     "windowBehaviorHint": "最小化動作や Claude プラグイン連携を設定します。",
     "launchOnStartup": "起動時に自動実行",
@@ -1209,7 +1208,6 @@
       "symlink": "シンボリックリンク",
       "copy": "ファイルコピー"
     },
-    "languageOptionGerman": "Deutsch",
     "copilotVscode": {
       "enable": "VS Code Copilot 拡張機能に適用",
       "description": "CLI に追加したモデルと API キーを、検出したすべての VS Code プロファイルに自動で適用します。プロバイダーの変更も自動で同期されます。",
@@ -5639,7 +5637,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "CC Switch の更新を確認できませんでした",
-      "description": "CC Switch は起動時に dl.ccswitch.io（予備として github.com）に新しいバージョンを問い合わせますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。ネットワークやファイアウォールで遮断している場合は無視してかまいません。"
+      "description": "CC Switch は起動時に GitHub の latest.json（予備として releases API）で新しいバージョンを確認しますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。ネットワークやファイアウォールで遮断している場合は無視してかまいません。"
     },
     "modelsDevSyncFailed": {
       "title": "モデル料金を同期できませんでした",

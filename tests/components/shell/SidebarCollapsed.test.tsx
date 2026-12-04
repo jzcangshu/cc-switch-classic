@@ -74,36 +74,32 @@ describe("collapsed sidebar width across densities", () => {
     setDensity("compact");
   });
 
-  it("uses narrower rail widths than legacy 72px/84px with comfortable wider than compact", () => {
-    expect(SIDEBAR_RAIL_WIDTH.compact.default).toBeLessThan(
-      SIDEBAR_RAIL_WIDTH.comfortable.default,
-    );
-    expect(SIDEBAR_RAIL_WIDTH.comfortable.default).toBeLessThan(72);
-
-    expect(SIDEBAR_RAIL_WIDTH.compact.mac).toBeLessThan(
-      SIDEBAR_RAIL_WIDTH.comfortable.mac,
-    );
-    expect(SIDEBAR_RAIL_WIDTH.comfortable.mac).toBeLessThan(84);
+  it("keeps the classic 72px/84px rail at compact density and widens it when comfortable", () => {
+    // 经典界面契约：紧凑档就是原来的 72 / 84，舒适档才放宽
+    expect(SIDEBAR_RAIL_WIDTH.compact.default).toBe(72);
+    expect(SIDEBAR_RAIL_WIDTH.comfortable.default).toBe(80);
+    expect(SIDEBAR_RAIL_WIDTH.compact.mac).toBe(84);
+    expect(SIDEBAR_RAIL_WIDTH.comfortable.mac).toBe(92);
 
     platform.mac = false;
-    expect(sidebarRailWidth("compact")).toBe(52);
-    expect(sidebarRailWidth("comfortable")).toBe(60);
-    expect(sidebarWidth(true, "compact")).toBe(52);
-    expect(sidebarWidth(true, "comfortable")).toBe(60);
+    expect(sidebarRailWidth("compact")).toBe(72);
+    expect(sidebarRailWidth("comfortable")).toBe(80);
+    expect(sidebarWidth(true, "compact")).toBe(72);
+    expect(sidebarWidth(true, "comfortable")).toBe(80);
     expect(sidebarWidth(false, "compact")).toBe(SIDEBAR_EXPANDED_WIDTH);
     expect(sidebarWidth(false, "comfortable")).toBe(SIDEBAR_EXPANDED_WIDTH);
 
     platform.mac = true;
-    expect(sidebarRailWidth("compact")).toBe(76);
-    expect(sidebarRailWidth("comfortable")).toBe(80);
-    expect(sidebarWidth(true, "compact")).toBe(76);
-    expect(sidebarWidth(true, "comfortable")).toBe(80);
+    expect(sidebarRailWidth("compact")).toBe(84);
+    expect(sidebarRailWidth("comfortable")).toBe(92);
+    expect(sidebarWidth(true, "compact")).toBe(84);
+    expect(sidebarWidth(true, "comfortable")).toBe(92);
   });
 
   it("updates collapsed sidebar width when switching between compact and comfortable", () => {
     renderSidebar();
     const nav = screen.getByRole("navigation", { name: "nav.mainLabel" });
-    expect(nav).toHaveStyle({ width: "52px" });
+    expect(nav).toHaveStyle({ width: "72px" });
 
     const appButton = screen.getByRole("button", { name: "Claude Code" });
     expect(appButton).toHaveClass("w-rail-item");
@@ -112,11 +108,11 @@ describe("collapsed sidebar width across densities", () => {
     act(() => {
       setDensity("comfortable");
     });
-    expect(nav).toHaveStyle({ width: "60px" });
+    expect(nav).toHaveStyle({ width: "80px" });
 
     act(() => {
       setDensity("compact");
     });
-    expect(nav).toHaveStyle({ width: "52px" });
+    expect(nav).toHaveStyle({ width: "72px" });
   });
 });

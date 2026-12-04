@@ -22,15 +22,15 @@ export const SIDEBAR_EXPANDED_WIDTH = 200;
 
 /**
  * 收起时的图标轨宽度（紧凑 / 舒适）：
- * - 非 macOS：紧凑 52px，舒适 60px（均窄于原 72px）
- * - macOS：红绿灯占顶条左边约 74px，紧凑 76px，舒适 80px（均窄于原 84px 且不压红绿灯）
+ * - 紧凑保持经典尺寸：非 macOS 72px、macOS 84px（红绿灯约需 74px）
+ * - 舒适略放宽：非 macOS 80px、macOS 92px
  */
 export const SIDEBAR_RAIL_WIDTH: Record<
   Density,
   { mac: number; default: number }
 > = {
-  compact: { mac: 76, default: 52 },
-  comfortable: { mac: 80, default: 60 },
+  compact: { mac: 84, default: 72 },
+  comfortable: { mac: 92, default: 80 },
 };
 
 export const sidebarRailWidth = (density: Density = DEFAULT_DENSITY) => {
