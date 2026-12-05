@@ -3,10 +3,10 @@
   "items": [
     {
       "type": "new",
-      "zh": "新增 WorkBuddy、CodeBuddy、ZCode 三个应用",
-      "zh-TW": "新增 WorkBuddy、CodeBuddy、ZCode 三個應用",
-      "en": "WorkBuddy, CodeBuddy and ZCode join as managed apps, with accounts and quota wired in",
-      "ja": "WorkBuddy・CodeBuddy・ZCode を追加し、アカウントとクォータも連携しました"
+      "zh": "新增 WorkBuddy/CodeBuddy/ZCode（装有才显示）",
+      "zh-TW": "新增 WorkBuddy/CodeBuddy/ZCode（裝有才顯示）",
+      "en": "WorkBuddy, CodeBuddy and ZCode join as managed apps (shown when installed)",
+      "ja": "WorkBuddy・CodeBuddy・ZCode を追加（インストール済みのとき表示）"
     },
     {
       "type": "new",
