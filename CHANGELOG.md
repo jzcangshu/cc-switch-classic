@@ -5,24 +5,65 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Classic（经典版）1.3.0 — 2026-12-04
+## Classic（经典版）1.3.0 — 2026-12-05
 
-本节记录经典版自有变化；本版跟进官方内核 4.0.29 → 4.0.44，故产品版本升次版本。
+本节记录相对上一版 1.2.0（内核 4.0.29）的全部变化；本版跟进官方内核 4.0.29 → 4.0.44，故产品版本升次版本。上游发版说明里属于赞助预设、推广位、多语言 README 与经典版未采用的语言包的条目不在本列。
 
-### 跟进内核（4.0.29 → 4.0.44）
+### 新应用
 
-- 新应用：WorkBuddy、CodeBuddy、ZCode 接入（账号登录、额度、配置目录、提示词文件全链），供应商池覆盖全部新应用；保留经典卡片网格与账号行版式，新应用沿用同一套视觉。
-- 应用内更新：后台检查与下载（含 Classic 双段版本比较器）、下载完成后的右下角安装提示卡、托盘安装入口；检查更新失败时给出明确原因与重试。
-- 用量与计费：供应商费用倍率（参考成本倍率可选）、IP 诊断、隐私过滤器、额度手动查询占位、用量趋势与日期范围改进。
-- 插件管理页（全新）：发现/安装/卸载、批量启停、来源与令牌管理、ZIP 导入与检查更新。
-- 安全与稳定：备份与导入导出校验、SSRF/Host 校验、深链凭证处理、设置写锁 panic 恢复、Copilot CLI 与 VSCode 同步。
+- 接入 WorkBuddy、CodeBuddy、ZCode：供应商与模型、MCP、Skills、提示词、会话、用量导入，以及官方账号、套餐与额度（CodeBuddy / WorkBuddy 的账号行显示套餐、本周期额度与到期时间；ZCode 的会话与用量读自其本地数据库）。三个桌面客户端默认不在主页面出现：本机检测到已安装才显示，手动开关优先；会话、用量、授权中心、应用页与 MCP 列表同口径。
+- Claude Desktop 新增 Command Code 预设；Pi 新增 OpenCode Go、Mistral 等预设；多个厂商预设的模型列表随内核更新。
 
-### 经典版接线与适配
+### 应用内更新
 
-- 经典 UI 保持：Copilot 官方登录独立分组、Kimi/Claude 官方等账号行仍为行内「重新登录 / 使用此账号 / ×」，CodeBuddy/WorkBuddy 新行才用 ⋯ 菜单；侧栏紧凑档保持 72/84，舒适档放宽到 80/92。
+- 启动检查后在后台下载更新，下载完成在右下角提示安装，托盘提供安装入口；安装复用已下载的包，失败可重试。
+- 更新比较按产品版本（1.3.0）判定，内核版本号不参与；检查与下载失败给出具体原因。
+- 启动更轻：语言包按需加载，托盘面板的用量页与图表打开时才加载。
+
+### 用量与计费
+
+- 供应商费用倍率（参考成本倍率）可选；供应商与模型两级缓存命中率。
+- 速度只统计 2xx 请求并丢弃异常突发样本；Claude 会话按实际请求计时，不再把卡住重试的时间算进延迟；用量日期输入与图表数字格式修复。
+- 用量页的应用筛选跟随侧栏顺序（含应用页拖拽的顺序）。
+- 官方额度查询改成按需：授权中心新增「自动查询额度」开关，关闭后只在点刷新 / 全部刷新时查询，缓存结果照常显示。
+- 新增 Ollama Cloud Token 套餐、小米 MiMo 余额与 Token 套餐查询；WorkBuddy/CodeBuddy 企业账号的额度显示修复。
+
+### 插件管理（新页面）
+
+- 发现 / 安装 / 卸载、批量启停、来源与令牌管理（支持私有仓库）、ZIP 导入与检查更新；行内显示插件所属项目，未安装应用不再误报「Codex 未安装」或凭空建目录；输出不可读时按错误提示而不是空列表。
+
+### 路由与代理
+
+- Claude 原生转发复用上游连接（直连与 CONNECT），遵循 Keep-Alive，请求字节原样转发；连接失效自动换新连接。
+- 流式响应每个事件上限 64 MiB，超限以协议错误结束，SSE 采集器内存有界。
+- 非回环监听地址增加 Host 校验；全局代理设置部分生效的问题修复。
+- 故障转移：手动切回供应商后不再被旧的故障转移结果覆盖；流式上游卡住不再拖到 600 秒才切。
+- 协议桥接修复：Chat 网关后 Gemini 的 Codex 工具调用被拒、Codex→Chat/Anthropic 的工具名冲突与 Bedrock 兼容、`required: null` 工具模式、工具参数里 `_` 前缀键丢失。
+
+### 设置与诊断
+
+- IP 检测：按所选线路测出口 IP 与归属地，收在路由页手风琴里，默认收起；只点击时运行，不后台请求。
+- 隐私过滤器：转发前把个人信息与密钥替换为占位符，作用于路由与聚合模式，可选同时过滤工具结果；运行在转发出口并做了性能优化。
+- 备份目录大小上限；备份与 SQL 导入的权限、校验与失败提示；技能页「立即重新同步」入口。
+- 应用配置目录、托盘样式、默认终端、日志入口等设置项的排版与行为统一。
+
+### 安全与稳定
+
+- 备份与 SQL 导入、设置写锁、深链凭证、Host 校验、数据库与备份文件权限等一批加固；写锁 panic 后自动恢复，不再需要重启；不可读的账号文件改名保留而不是被下一次保存覆盖。
+- 云同步（WebDAV / S3）兼容与错误提示修复；关闭自动同步后不再自动上传，链接失效不再导致同步中止。
+
+### 其它修复
+
+- 会话：OpenCode 2.4 的助手回复缺失、Codex 历史改写后的排序、Gemini/Codex 用量重复计入、正文搜索失败不再显示「没有匹配」；会话阅读器补上 Claude Code Desktop 分章。
+- 供应商与表单：Codex 官方模型名下的推理强度覆盖、Gemini Native 模型列表抓取、模型列表里图片/视频/嵌入模型被误选进目录、`~/.gemini/.env` 的引号、OpenClaw 块注释写坏、shell 配置末尾换行丢失。
+- 应用与工具：OpenCode 2 的更新 / 升级 / 卸载识别、Pi 官方安装与 Vite+ 插件、Hermes 在 Windows 重复列出、mise 影子安装误判、Linux 系统终端启动器。
+- 窗口与托盘：托盘面板滚动时机、主窗口开在任务栏下面、从托盘恢复后的窗口尺寸、更新后 macOS 出现第二个 Dock 图标、托盘悬浮文案。
+
+### 经典版适配
+
+- 经典 UI 保持：Copilot 官方登录独立分组，Kimi/Claude 等账号行仍为行内「重新登录 / 使用此账号 / ×」，CodeBuddy/WorkBuddy 新行才用 ⋯ 菜单；侧栏紧凑档保持 72/84，舒适档 80/92。
+- 设置页统一版式：高级页各分节补回图标与一句说明（与路由页手风琴同规格），隐私过滤器并入折叠分节；IP 检测收进路由手风琴；通用页统一为「分节标题 + 卡片 + 一行一项」，技能存储与 Codex 应用增强改用同一套行；长说明收进「?」。
 - 目录草稿保护：编辑目录后，无关设置自动保存不会把草稿冲掉；ZCode/DSH 目录标签补齐四语言。
-- 设置页版式统一：高级页各分节补回图标与一句说明（与路由页手风琴同规格），隐私过滤器并入折叠分节；IP 检测收进路由页手风琴，结果按设置页「一行一项」排版（长说明收进「?」）；通用页统一为「分节标题 + 卡片 + 一行一项」，技能存储与 Codex 应用增强改用同一套行。
-- 新接入的 WorkBuddy / CodeBuddy / ZCode 默认不在主页面出现：本机检测到已安装才显示，用户手动开关后以设置为准（会话、用量、授权中心、应用页同口径）。
 - 四语言维持 zh / zh-TW / en / ja；不支持的旧语言标签清理，未知语言统一回退英文。
 
 ### 红线
@@ -959,7 +1000,7 @@ The fifth patch release on the 4.0 stable line. Codex threads that carry tool re
 ### Fixed
 
 - **Unmatched Tool Results Broke Codex Threads on Chat Upstreams** (#8136, fixes #7196, #4741): Codex history can carry tool results with no matching tool call, most notably the create_thread receipt the Codex desktop app injects into a new thread (a `function_call_output` whose `call_id` is null). The Responses-to-Chat conversion emitted them as `role=tool`, so strict Chat upstreams such as DeepSeek and OpenCode Zen rejected every request in that thread with HTTP 400. Unmatched `function_call_output` / `custom_tool_call_output` / `tool_search_output` items now become a marked user message, held until the current run of tool results ends so `role=tool` messages stay contiguous; media is sent as image parts rather than base64 text, and reasoning attachment is unchanged. Paired tool outputs convert exactly as before.
-- **Call-id-less Tool Outputs Broke Codex Threads on xAI** (refs #7074): Codex Desktop injects `function_call_output` receipts (create_thread, automation_update, heartbeat, cross-thread messages) with only an `fco_` id. xAI's native Responses API rejects the whole request with 422 (missing field `call_id`), and since the receipt stays in history the thread never recovers. The xAI-only compat layer now rewrites these items into user messages with the same marker the Chat bridge uses, keeping text and image parts. Items with a `call_id` and other upstreams are untouched.
+- **Call-id-less Tool Outputs Broke Codex Threads on xAI** (refs #7074): Codex Desktop injects `function_call_output` receipts (create*thread, automation_update, heartbeat, cross-thread messages) with only an `fco*`id. xAI's native Responses API rejects the whole request with 422 (missing field`call_id`), and since the receipt stays in history the thread never recovers. The xAI-only compat layer now rewrites these items into user messages with the same marker the Chat bridge uses, keeping text and image parts. Items with a `call_id` and other upstreams are untouched.
 - **OpenAI-format Claude Upstreams Received `x-api-key`**: Claude routing picked the auth header from the env var name alone, so a provider with `ANTHROPIC_API_KEY` and an OpenAI Chat or Responses upstream sent `x-api-key`, which those protocols reject. OpenAI formats now always use `Authorization: Bearer`; Anthropic Messages upstreams keep the env var semantics. The form no longer shows the auth field for those formats (Copilot cards keep it).
 - **Aggregation Used Only the Default Provider's Compatibility Switches**: Picking another member's model in Claude aggregation could send features that member rejects. Switches of all publishing members are now merged by kind: disabling experimental betas, Artifact or the auto mode server applies when any member asks for it; tool search, always-on effort and fine-grained tool streaming stay on only when every member turns them on. Extra body, thinking and window switches still follow the default provider.
 - **UI Language on Cold Start**: The first-screen language came from a localStorage cache of the saved setting. When the cache was empty or stale (dev and release builds use different WebView origins, WebView data was cleared, `~/.cc-switch` was copied to a new machine) the UI showed the system language until a page that loads settings was opened. Settings are now fetched once during bootstrap and the saved language applied.
@@ -1984,11 +2025,11 @@ Development since v3.18.0 is headlined by a security-hardening wave and a proxy 
 
 ### Security
 
-- **Gemini Common Config No Longer Leaks Credentials, With a One-Time Cleanup**: The Gemini common-config extractor stripped only `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` from the shared snippet and copied every other `env` entry verbatim — but `GOOGLE_API_KEY` is a first-class Gemini credential, so one account's key (along with anything else credential-shaped) was deep-merged into every other Gemini provider using the common config and sent to that provider's base URL, which may be a third-party relay. The extractor now skips any key matching the same credential-pattern matcher the Claude extractor already uses, and the frontend snippet validator was aligned so a hand-edited snippet cannot put a key straight back. Because a Gemini snippet is never re-extracted once it exists, a one-time startup cleanup also scrubs credentials that already leaked — from the snippet, from every provider they were merged into, and from `~/.gemini/.env`, matching by key *and* value so a provider's own same-named key with a different value survives. (#5811)
+- **Gemini Common Config No Longer Leaks Credentials, With a One-Time Cleanup**: The Gemini common-config extractor stripped only `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` from the shared snippet and copied every other `env` entry verbatim — but `GOOGLE_API_KEY` is a first-class Gemini credential, so one account's key (along with anything else credential-shaped) was deep-merged into every other Gemini provider using the common config and sent to that provider's base URL, which may be a third-party relay. The extractor now skips any key matching the same credential-pattern matcher the Claude extractor already uses, and the frontend snippet validator was aligned so a hand-edited snippet cannot put a key straight back. Because a Gemini snippet is never re-extracted once it exists, a one-time startup cleanup also scrubs credentials that already leaked — from the snippet, from every provider they were merged into, and from `~/.gemini/.env`, matching by key _and_ value so a provider's own same-named key with a different value survives. (#5811)
 - **Skill Repository Install Hardening**: Installing or browsing skills from a GitHub repository could write files outside the intended directory: archive entries were joined onto the destination path without normalisation (zip-slip), and repository coordinates were never validated, so a branch like `../../../releases/download/v1/evil` retargeted the download at an arbitrary release asset — and since skill repositories can arrive via an untrusted `ccswitch://` deeplink and are enabled by default, merely opening the Skills panel could trigger the download. Skill `directory` values from restored backups, sync snapshots, and import-from-apps were likewise joined raw, letting uninstall `remove_dir_all` outside the managed skills directory. Every sink now validates the directory name, repository owner/name/branch are whitelisted at the single download convergence point, and extraction is capped (10,000 entries, 512 MB written, 128 MB download, 4 KB symlink targets, self-referential symlinks rejected), with the new errors localized in all four languages. (#5811)
 - **Deep-Link Import Confirmations Show the Whole Payload (Credentials Masked) and Flag Risky Values**: The `ccswitch://` MCP import confirmation previously rendered a single truncated `Command:` line and showed neither `args`, `url`, nor `env` — so a link carrying `command: "sh"` with `args: ["-c", "curl …|sh"]` and an `LD_PRELOAD` variable displayed as a harmless `sh`, yet was written to the live MCP files on confirm. The dialog now renders command, each argument, URL, and env vars on separate lines that wrap instead of truncating, so nothing is clipped out of view (env values whose name contains TOKEN, KEY, SECRET, or PASSWORD are shown masked, as a prefix plus asterisks), and highlights values that warrant a second look: shell interpreters invoked with inline-command flags, env vars that change how a process loads code (`LD_*`, `DYLD_*`, `NODE_OPTIONS`, `PYTHONPATH`, `PATH`, proxy vars), and endpoints pointing at loopback, private-range, or cloud-metadata addresses. The markers are advisory and never block an import — a local Ollama endpoint is ordinary usage. The provider confirmation gains the same treatment, and the "will be written immediately" warning is now shown unconditionally instead of being gated on a link-controlled field.
 - **Usage Scripts From Deep Links Arrive Disabled and Their Code Is Shown**: A usage-query script imported through a deep link is JavaScript that runs on every usage query, and it was previously possible to acquire one without ever seeing it: the backend treated the mere presence of code as a decision to enable it, and the dialog showed only an Enabled/Disabled badge. Scripts now default to disabled — a link must explicitly carry `usageEnabled=true` — and the confirmation displays the complete decoded script in a scrollable code block with a warning that it will execute once enabled. Decoding failures fall back to displaying the raw payload, so a malformed script can never read as "there is no script".
-- **URL-Safe Base64 Payloads Could Blank the Confirmation Dialog Entirely**: The two entries above make the confirmation show more; this one is about the confirmation showing *nothing*. The backend accepts four Base64 variants including the URL-safe alphabet (RFC 4648 §5), while the frontend's `atob` accepts only the standard one and, on failure, returned its input unchanged instead of signalling an error — so for the same payload the backend decoded and imported successfully while the frontend held an undecodable string. Usage scripts and system prompts rendered as opaque Base64, and MCP configs were worse: `JSON.parse` threw, the component swallowed it, and the dialog rendered **"0 servers" with an empty list while the backend wrote the real entry into the live MCP files**. Substituting a single `/` for `_` in the payload was enough — the dialog went blank, the import stayed fully functional, and the complete-payload display added above was defeated along with it. The frontend decoder now normalises the URL-safe alphabet before decoding, so the confirmation always matches what will be imported, and the shared decoder gained its first unit tests — with in-test preconditions asserting each sample really exercises the URL-safe path rather than happening to encode identically under both alphabets. Affected every release from v3.8.0 onward; see Upgrade notes for what to check.
+- **URL-Safe Base64 Payloads Could Blank the Confirmation Dialog Entirely**: The two entries above make the confirmation show more; this one is about the confirmation showing _nothing_. The backend accepts four Base64 variants including the URL-safe alphabet (RFC 4648 §5), while the frontend's `atob` accepts only the standard one and, on failure, returned its input unchanged instead of signalling an error — so for the same payload the backend decoded and imported successfully while the frontend held an undecodable string. Usage scripts and system prompts rendered as opaque Base64, and MCP configs were worse: `JSON.parse` threw, the component swallowed it, and the dialog rendered **"0 servers" with an empty list while the backend wrote the real entry into the live MCP files**. Substituting a single `/` for `_` in the payload was enough — the dialog went blank, the import stayed fully functional, and the complete-payload display added above was defeated along with it. The frontend decoder now normalises the URL-safe alphabet before decoding, so the confirmation always matches what will be imported, and the shared decoder gained its first unit tests — with in-test preconditions asserting each sample really exercises the URL-safe path rather than happening to encode identically under both alphabets. Affected every release from v3.8.0 onward; see Upgrade notes for what to check.
 - **SQL Import Rejects Statements That Reach Outside the Import Database**: Importing a database backup validated only the file's header comment and then handed the entire text to `execute_batch`, so a crafted backup could `ATTACH DATABASE` and create a SQLite file anywhere the user can write — a side effect that landed even when the import as a whole failed, and one reachable through WebDAV/S3 sync snapshots too. A SQLite authorizer is now installed for the duration of the external batch only, denying `ATTACH`/`DETACH`, `VACUUM`, virtual-table creation, and any action SQLite reports as unknown (fail-closed), with PRAGMAs limited to the two the exporter actually emits.
 - **Prototype Pollution in Common-Config Snippet Handling**: The three walkers that apply, remove, and compare common-config snippets all followed `__proto__` into the global `Object.prototype`, so a malicious snippet — reachable via WebDAV/S3 sync, since the `settings` table is overwritten by whatever the remote sends — could write attacker-chosen values onto the global prototype the moment a provider form was opened. All three walkers now skip `__proto__`, `constructor`, and `prototype`; the "common config applied" comparison also now requires own properties, fixing a visible quirk where `{"__proto__":{}}` counted as a subset of every config.
 - **Command Substitution via Project Directory Names on Terminal Launch**: Resuming a session in an external terminal built the `cd` line with double-quote escaping, which stops spaces but not `$(…)`, backticks, or `$VAR` — and the value is the real project path recorded in the CLI's session history, which may legitimately contain those characters. Any project folder named that way executed the embedded command in the user's terminal on Resume. The three launchers that build a shell line — Terminal.app, iTerm, and kitty — now use POSIX single-quote escaping, where nothing expands, including through the AppleScript quoting layer; Ghostty, WezTerm/Kaku, and Alacritty were already safe because they pass the directory as its own argument.
@@ -2430,7 +2471,7 @@ Development since v3.15.0 focuses on making third-party Codex providers work lik
 - **22 Codex Third-Party Provider Presets with Chat Routing**: Enabled Chat Completions routing with explicit model catalogs for major Chinese/Asian providers — DeepSeek, Zhipu GLM (+ en), Kimi, MiniMax (+ en), StepFun (+ en), Baidu Qianfan Coding Plan, Bailian, ModelScope, Longcat, BaiLing, Xiaomi MiMo (+ Token Plan), Volcengine Agentplan, BytePlus, DouBao Seed, SiliconFlow (+ en), Novita AI, and Nvidia. Each preset declares its context window so the UI can size the model-mapping rows.
 - **Codex Model Mapping Table**: Codex provider forms now expose a model catalog (model + display name + context window per row) that is the single source of truth for the upstream model list, projected to `~/.codex/cc-switch-model-catalog.json`.
 - **Codex Chat Providers in Stream Check**: Stream Check now probes Chat-format Codex providers against `/chat/completions` with a Chat-shaped body instead of `/v1/responses`, and aligns its URL fallback order with the production `CodexAdapter` (origin-only base URLs hit `/v1/<endpoint>` first) so a non-404 error on the bare path no longer flags a working provider as down.
-- **Codex Chat Reasoning Auto-Detection**: When a Codex provider is served through Chat Completions routing, CC Switch now auto-detects the upstream's reasoning interface from its name, base URL, and model — injecting the correct thinking parameter (`thinking:{type}`, `enable_thinking`, `reasoning_split`, top-level `reasoning_effort`, or OpenRouter's native `reasoning:{effort}` object) with no manual setup. Aggregator/hosting platforms (OpenRouter, SiliconFlow) are matched platform-first, since the same model can expose different reasoning controls on different platforms. Providers that only expose a thinking on/off switch (Kimi, GLM, Qwen, MiniMax, MiMo, SiliconFlow) drop the effort *level* instead of forwarding an unsupported field — so changing Codex's reasoning effort has no effect for them — while providers with real effort tiers (DeepSeek, OpenRouter, and StepFun's `step-3.5-flash-2603` only) pass the level through. OpenRouter specifically uses the native `reasoning:{effort}` object, clamps `max` to `xhigh` (its enum has no `max`), and forwards an explicit `effort:"none"` so reasoning can be turned off.
+- **Codex Chat Reasoning Auto-Detection**: When a Codex provider is served through Chat Completions routing, CC Switch now auto-detects the upstream's reasoning interface from its name, base URL, and model — injecting the correct thinking parameter (`thinking:{type}`, `enable_thinking`, `reasoning_split`, top-level `reasoning_effort`, or OpenRouter's native `reasoning:{effort}` object) with no manual setup. Aggregator/hosting platforms (OpenRouter, SiliconFlow) are matched platform-first, since the same model can expose different reasoning controls on different platforms. Providers that only expose a thinking on/off switch (Kimi, GLM, Qwen, MiniMax, MiMo, SiliconFlow) drop the effort _level_ instead of forwarding an unsupported field — so changing Codex's reasoning effort has no effect for them — while providers with real effort tiers (DeepSeek, OpenRouter, and StepFun's `step-3.5-flash-2603` only) pass the level through. OpenRouter specifically uses the native `reasoning:{effort}` object, clamps `max` to `xhigh` (its enum has no `max`), and forwards an explicit `effort:"none"` so reasoning can be turned off.
 - **Codex Goal Mode and Remote Compaction Controls**: Codex config editing now exposes a Goal Mode toggle and a Remote Compaction toggle for third-party providers; new Codex templates default to `disable_response_storage = true` while still allowing explicit goal support.
 - **Xiaomi MiMo Token Plan Presets**: Added Xiaomi MiMo Token Plan presets with specs aligned to the official documentation (#2803).
 - **Claude Desktop Official Preset**: Added a Claude Desktop Official preset that restores the native Claude Desktop login, plus a localized Claude Desktop user guide (en / zh / ja).
@@ -2727,7 +2768,7 @@ Development since v3.13.0 focuses on onboarding Hermes Agent as a first-class ma
 - **Skills Import Sync**: Imported Skills are now immediately synced into enabled app directories instead of only being recorded in the database, so the UI no longer shows "installed" while the target app directory is missing the skill.
 - **Ghostty Session Restore**: Fixed Ghostty session restore launch by using shell execution with `--working-directory`, avoiding `cwd` escaping issues when the path contains spaces or special characters.
 - **Hermes Health Check Borrowing OpenClaw Schema**: Hermes providers were routed through `check_additive_app_stream` (the OpenClaw dispatcher), which reads camelCase `baseUrl` / `apiKey` / `api` and surfaced "OpenClaw provider is missing baseUrl" even when every Hermes field was filled. Introduced `check_hermes_stream` with Hermes-specific extractors that map `api_mode` (`chat_completions` / `anthropic_messages` / `codex_responses`) to the matching `check_claude_stream` `api_format`, and returns `bedrock_converse` as unsupported. `api_mode` is now resolved before URL / API key extraction, so `bedrock_converse` users see the real cause rather than a misleading "missing base_url".
-- **Usage Query Modal for Hermes & OpenClaw**: `getProviderCredentials` now reads flat `settingsConfig` fields for Hermes (snake_case `base_url` / `api_key`) and OpenClaw (camelCase `baseUrl` / `apiKey`), so the "official balance" template auto-selects for matching providers like SiliconFlow. Also refactored the BALANCE and TOKEN_PLAN test paths to reuse the precomputed `providerCredentials` instead of re-reading `env.ANTHROPIC_*` directly, fixing the "empty key" error for non-Claude apps even when the key was configured.
+- **Usage Query Modal for Hermes & OpenClaw**: `getProviderCredentials` now reads flat `settingsConfig` fields for Hermes (snake*case `base_url` / `api_key`) and OpenClaw (camelCase `baseUrl` / `apiKey`), so the "official balance" template auto-selects for matching providers like SiliconFlow. Also refactored the BALANCE and TOKEN_PLAN test paths to reuse the precomputed `providerCredentials` instead of re-reading `env.ANTHROPIC*\*` directly, fixing the "empty key" error for non-Claude apps even when the key was configured.
 
 ### Docs
 
@@ -3528,23 +3569,28 @@ Third beta release with important bug fixes for Windows compatibility, UI improv
 ### Fixed
 
 #### Windows
+
 - Wrap npx/npm commands with `cmd /c` for MCP export
 - Prevent terminal windows from appearing during version check
 
 #### macOS
+
 - Use .app bundle path for autostart to prevent terminal window popup
 
 #### UI
+
 - Resolve Dialog/Modal not opening on first click (#492)
 - Improve dark mode text contrast for form labels
 - Reduce header spacing and fix layout shift on view switch
 - Prevent header layout shift when switching views
 
 #### Database & Schema
+
 - Add missing base columns migration for proxy_config
 - Add backward compatibility check for proxy_config seed insert
 
 #### Other
+
 - Use local timezone and robust DST handling in usage stats (#500)
 - Remove deprecated `sync_enabled_to_codex` call
 - Gracefully handle invalid Codex config.toml during MCP sync
@@ -3603,28 +3649,33 @@ This beta release introduces the **Local API Proxy** feature, along with Skills 
 ### Major Features
 
 #### Local Proxy Server
+
 - **Local HTTP Proxy** - High-performance proxy server built on Axum framework
 - **Multi-app Support** - Unified proxy for Claude Code, Codex, and Gemini CLI API requests
 - **Per-app Takeover** - Independent control over which apps route through the proxy
 - **Live Config Takeover** - Automatically backs up and redirects CLI configurations to local proxy
 
 #### Auto Failover
+
 - **Circuit Breaker** - Automatically detects provider failures and triggers protection
 - **Smart Failover** - Automatically switches to backup provider when current one is unavailable
 - **Health Tracking** - Real-time monitoring of provider availability
 - **Independent Failover Queues** - Each app maintains its own failover queue
 
 #### Monitoring
+
 - **Request Logging** - Detailed logging of all proxy requests
 - **Usage Statistics** - Token consumption, latency, success rate metrics
 - **Real-time Status** - Frontend displays proxy status and statistics
 
 #### Skills Multi-App Support
+
 - **Multi-app Support** - Skills now support both Claude and Codex (#365)
 - **Multi-app Migration** - Existing Skills auto-migrate to multi-app structure (#378)
 - **Installation Path Fix** - Use directory basename for skill installation path (#358)
 
 ### Added
+
 - **Provider Icon Colors** - Customize provider icon colors (#385)
 - **Deeplink Usage Config** - Import usage query config via deeplink (#400)
 - **Error Request Logging** - Detailed logging for proxy requests (#401)
@@ -3634,6 +3685,7 @@ This beta release introduces the **Local API Proxy** feature, along with Skills 
 ### Fixed
 
 #### Proxy Related
+
 - Takeover Codex base_url via model_provider
 - Harden crash recovery with fallback detection
 - Sync UI when active provider differs from current setting
@@ -3651,17 +3703,20 @@ This beta release introduces the **Local API Proxy** feature, along with Skills 
 - Resolve 404 error and auto-setup proxy targets
 
 #### MCP Related
+
 - Skip sync when target CLI app is not installed
 - Improve upsert and import robustness
 - Use browser-compatible platform detection for MCP presets
 
 #### UI Related
+
 - Restore fade transition for Skills button
 - Add close button to all success toasts
 - Prevent card jitter when health badge appears
 - Update SettingsPage tab styles (#342)
 
 #### Other
+
 - Fix Azure website link (#407)
 - Add fallback to provider config for usage credentials (#360)
 - Fix Windows black screen on startup (use system titlebar)
@@ -3670,11 +3725,13 @@ This beta release introduces the **Local API Proxy** feature, along with Skills 
 - Security fixes for JavaScript executor and usage script (#151)
 
 ### Improved
+
 - **Proxy Active Theme** - Apply emerald theme when proxy takeover is active
 - **Card Animation** - Improved provider card hover animation
 - **Remove Restart Prompt** - No longer prompts restart when switching providers
 
 ### Technical
+
 - Implement per-app takeover mode
 - Proxy module contains 20+ Rust files with complete layered architecture
 - Add 5 new database tables for proxy functionality
@@ -3682,6 +3739,7 @@ This beta release introduces the **Local API Proxy** feature, along with Skills 
 - Remove is_proxy_target in favor of failover_queue
 
 ### Stats
+
 - 55 commits since v3.8.2
 - 164 files changed
 - +22,164 / -570 lines
