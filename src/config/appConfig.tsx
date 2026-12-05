@@ -6,7 +6,6 @@ import { APP_IDS, APP_IDS_WITH, type AppIdWith } from "./appSpecs";
 // 能力表驱动的应用分组：经典消费者沿用旧名，集合随 appSpecs 自动扩展新应用
 export { APP_IDS };
 export const SKILLS_APP_IDS: AppId[] = [...APP_IDS_WITH.skills];
-export const MCP_APP_IDS: AppId[] = [...APP_IDS_WITH.mcp];
 export function isMcpAppId(appId: string): appId is AppIdWith<"mcp"> {
   return (APP_IDS_WITH.mcp as string[]).includes(appId);
 }
@@ -14,16 +13,6 @@ export const PROXY_APP_IDS: AppId[] = [...APP_IDS_WITH.localProxy];
 export type ProxyAppId = (typeof PROXY_APP_IDS)[number];
 export function isProxyAppId(appId: string): appId is ProxyAppId {
   return (PROXY_APP_IDS as string[]).includes(appId);
-}
-export type ModeAppId = AppIdWith<"routeMode">;
-export const MODE_APP_IDS: ModeAppId[] = [...APP_IDS_WITH.routeMode];
-export function isModeAppId(appId: string): appId is ModeAppId {
-  return (MODE_APP_IDS as string[]).includes(appId);
-}
-export const STACK_APP_IDS: AppIdWith<"stack">[] = [...APP_IDS_WITH.stack];
-export type StackAppId = AppIdWith<"stack">;
-export function isStackAppId(appId: string): appId is StackAppId {
-  return (STACK_APP_IDS as string[]).includes(appId);
 }
 import {
   ClaudeIcon,

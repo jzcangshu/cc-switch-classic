@@ -521,21 +521,6 @@ async function runBackgroundToolCheck(): Promise<void> {
   }
 }
 
-/** 已检查过的命令行应用里有没有可升级的（不触发检查，只读缓存）。 */
-export function useToolUpdatesAvailable(): boolean {
-  const { toolVersionsCache, installReports } = useSyncExternalStore(
-    subscribeToolManagement,
-    getToolManagementState,
-  );
-  return (
-    toolVersionsCache?.data.some(
-      (tool) =>
-        !isDesktopManagedTool(tool.name, installReports) &&
-        isUpdateAvailable(tool.version, tool.latest_version),
-    ) ?? false
-  );
-}
-
 export function useToolManagement() {
   const { t } = useTranslation();
   const {

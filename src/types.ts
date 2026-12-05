@@ -39,11 +39,6 @@ export interface Provider {
   inFailoverQueue?: boolean;
 }
 
-export interface AppConfig {
-  providers: Record<string, Provider>;
-  current: string;
-}
-
 // 主页供应商卡片分组（Classic UI 层的展示归组，设备级，存 settings.json）
 export interface ProviderGroupDefinition {
   id: string;
