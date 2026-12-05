@@ -15,6 +15,11 @@ vi.mock("@/lib/query", () => ({
 vi.mock("@/lib/authBinding", () => ({
   canSwitchAgyAccount: () => mocks.canSwitchAgy,
 }));
+// 新客户端（WorkBuddy / CodeBuddy / ZCode）默认隐藏，本机装了才显示；
+// 这组用例在看「全部卡片」的排序与显隐，按都已安装处理。
+vi.mock("@/hooks/useDetectedApps", () => ({
+  useDetectedApps: () => ({ workbuddy: true, codebuddy: true, zcode: true }),
+}));
 
 vi.mock("@/components/settings/auth/RefreshAllQuotaButton", () => ({
   RefreshAllQuotaButton: () => <div />,

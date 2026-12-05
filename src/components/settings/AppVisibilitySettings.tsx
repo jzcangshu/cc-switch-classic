@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import { useDetectedApps } from "@/hooks/useDetectedApps";
 import type { SettingsFormState } from "@/hooks/useSettings";
-import type { VisibleApps } from "@/types";
 import type { AppId } from "@/lib/api";
-import { APP_IDS, DEFAULT_VISIBLE_APPS } from "@/config/appConfig";
+import { APP_IDS, resolveVisibleApps } from "@/config/appConfig";
 
 interface AppVisibilitySettingsProps {
   settings: SettingsFormState;
@@ -39,16 +39,18 @@ const APP_META: Record<AppId, { icon: string; nameKey: string }> = {
 
 const APP_CONFIG = APP_IDS.map((id) => ({ id, ...APP_META[id] }));
 
+/**
+ * 主页面显示哪些应用（设置页一行一项里的整行控件）：新客户端默认隐藏，
+ * 本机检测到装了才按默认显示。
+ */
 export function AppVisibilitySettings({
   settings,
   onChange,
 }: AppVisibilitySettingsProps) {
   const { t } = useTranslation();
+  const detected = useDetectedApps();
 
-  const visibleApps: VisibleApps = {
-    ...DEFAULT_VISIBLE_APPS,
-    ...settings.visibleApps,
-  };
+  const visibleApps = resolveVisibleApps(settings.visibleApps, detected);
 
   // Count how many apps are currently visible
   const visibleCount = Object.values(visibleApps).filter(Boolean).length;
@@ -67,16 +69,8 @@ export function AppVisibilitySettings({
   };
 
   return (
-    <section className="space-y-2">
-      <header className="space-y-1">
-        <h3 className="text-sm font-medium">
-          {t("settings.appVisibility.title")}
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          {t("settings.appVisibility.description")}
-        </p>
-      </header>
-      <div className="flex flex-wrap gap-1 rounded-md border border-border bg-background p-1">
+    <div className="px-4 py-3">
+      <div className="flex flex-wrap gap-1.5">
         {APP_CONFIG.map((app) => {
           const isVisible = Boolean(visibleApps[app.id]);
           // Disable button if this is the last visible app
@@ -96,7 +90,7 @@ export function AppVisibilitySettings({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }
 

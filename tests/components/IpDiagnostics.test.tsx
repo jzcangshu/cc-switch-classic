@@ -44,6 +44,14 @@ function report(): IpReport {
 const text = (key: string) => `settings.ipDiagnostics.${key}`;
 const check = () =>
   fireEvent.click(screen.getByRole("button", { name: text("run") }));
+// 诊断收在路由页的手风琴里（默认收起），用例先展开
+const renderOpen = () => {
+  const view = render(<IpDiagnostics />);
+  fireEvent.click(
+    screen.getByRole("button", { name: new RegExp(text("title")) }),
+  );
+  return view;
+};
 const chooseCustomRoute = async () => {
   const user = userEvent.setup();
   await user.click(screen.getByRole("combobox", { name: text("route") }));
@@ -64,10 +72,16 @@ describe("IP diagnostics", () => {
   });
 
   it("runs only on demand and displays observations without proxy credentials", async () => {
-    const { container } = render(<IpDiagnostics />);
+    const view = render(<IpDiagnostics />);
+    // 收起时连线路说明都不挂载；展开后说明收在「?」的无障碍副本里
+    expect(screen.queryByText(text("exitScope"))).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(text("title")) }),
+    );
+    expect(screen.getByText(text("exitScope"))).toBeInTheDocument();
+    const { container } = view;
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(container.textContent).not.toContain("secret");
-    expect(screen.queryByText(text("exitScope"))).not.toBeInTheDocument();
     check();
     expect(await screen.findByText("AS64500")).toBeInTheDocument();
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
@@ -91,7 +105,7 @@ describe("IP diagnostics", () => {
 
   it("uses system behavior when the saved proxy is empty", async () => {
     mocks.proxy.data = null;
-    render(<IpDiagnostics />);
+    renderOpen();
     expect(screen.getByText(text("systemRoute"))).toBeInTheDocument();
     check();
     await screen.findByText(text("consistent"));
@@ -101,7 +115,7 @@ describe("IP diagnostics", () => {
   it("does not silently run with missing saved settings", async () => {
     mocks.proxy.data = undefined;
     mocks.proxy.isLoading = true;
-    const view = render(<IpDiagnostics />);
+    const view = renderOpen();
     expect(screen.getByRole("button", { name: text("run") })).toBeDisabled();
     mocks.proxy.isLoading = false;
     mocks.proxy.isError = true;
@@ -113,7 +127,7 @@ describe("IP diagnostics", () => {
   });
 
   it("uses the temporary proxy without writing settings", async () => {
-    render(<IpDiagnostics />);
+    renderOpen();
     await chooseCustomRoute();
     const input = screen.getByLabelText(text("proxyUrl"));
     expect(input).toHaveAttribute("type", "password");
@@ -137,7 +151,7 @@ describe("IP diagnostics", () => {
         finish = resolve;
       }),
     );
-    render(<IpDiagnostics />);
+    renderOpen();
     check();
     expect(
       screen.getByRole("button", { name: text("running") }),
@@ -150,7 +164,7 @@ describe("IP diagnostics", () => {
   });
 
   it("clears stale results when the saved proxy changes", async () => {
-    const view = render(<IpDiagnostics />);
+    const view = renderOpen();
     check();
     await screen.findByText("AS64500");
     mocks.proxy.data = "http://different.example:8080";
@@ -162,7 +176,7 @@ describe("IP diagnostics", () => {
     const result = report();
     result.samples[1].ip = "203.0.113.11";
     mocks.invoke.mockResolvedValue(result);
-    render(<IpDiagnostics />);
+    renderOpen();
     check();
     expect(await screen.findByText(text("different"))).toBeInTheDocument();
   });
@@ -173,12 +187,13 @@ describe("IP diagnostics", () => {
     result.location = null;
     result.locationError = "http";
     mocks.invoke.mockResolvedValue(result);
-    render(<IpDiagnostics />);
+    renderOpen();
     check();
     expect(await screen.findByText(text("incomplete"))).toBeInTheDocument();
     expect(screen.getByText(text("errors.network"))).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(text("errors.http"));
-    expect(screen.getByText("203.0.113.10 (40 ms)")).toBeInTheDocument();
+    expect(screen.getByText("203.0.113.10")).toBeInTheDocument();
+    expect(screen.getByText(/\(40 ms\)/)).toBeInTheDocument();
   });
 
   it("does not render missing metadata as a successful classification", async () => {
@@ -193,7 +208,7 @@ describe("IP diagnostics", () => {
     };
     result.samples[0] = { ...result.samples[0], ip: null, error: null };
     mocks.invoke.mockResolvedValue(result);
-    render(<IpDiagnostics />);
+    renderOpen();
     check();
     expect(
       await screen.findByText(text("errors.unavailable")),
@@ -206,7 +221,7 @@ describe("IP diagnostics", () => {
     "handles command error %s and allows retry",
     async (reason) => {
       mocks.invoke.mockRejectedValueOnce(reason);
-      render(<IpDiagnostics />);
+      renderOpen();
       check();
       expect(await screen.findByRole("alert")).toHaveTextContent(
         text(reason === "invalidProxy" ? "invalidProxy" : "failed"),
@@ -224,7 +239,7 @@ describe("IP diagnostics", () => {
       resolvedOptions: () => ({ ...options, timeZone: "" }),
     } as Intl.DateTimeFormat);
     try {
-      render(<IpDiagnostics />);
+      renderOpen();
       check();
       expect(await screen.findByText(text("unknown"))).toBeInTheDocument();
     } finally {

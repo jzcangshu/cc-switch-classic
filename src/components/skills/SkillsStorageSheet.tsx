@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCcSwitchSkillsDir, useInstalledSkills } from "@/hooks/useSkills";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   RADIO_CLASS,
   V7ConfirmDialog,
@@ -216,30 +217,25 @@ export function SkillsStorageSettings({
           )}
         </legend>
         {inline && (
-          <div
-            role="group"
+          <SegmentedControl<SkillStorageLocation>
+            size="sm"
+            className="self-start"
             aria-label={t("settings.skillStorage.title")}
-            className="inline-flex w-fit flex-wrap gap-1 rounded-md border border-border bg-background p-1"
-          >
-            {(["cc_switch", "unified"] as const).map((target) => (
-              <Button
-                key={target}
-                type="button"
-                size="sm"
-                variant={pendingLocation === target ? "default" : "ghost"}
-                aria-pressed={pendingLocation === target}
-                disabled={isMigrating}
-                className="min-w-[96px]"
-                onClick={() => setPendingLocation(target)}
-              >
-                {t(
-                  target === "cc_switch"
-                    ? "settings.skillStorage.ccSwitch"
-                    : "settings.skillStorage.unified",
-                )}
-              </Button>
-            ))}
-          </div>
+            value={pendingLocation}
+            onValueChange={setPendingLocation}
+            items={[
+              {
+                value: "cc_switch",
+                label: t("settings.skillStorage.ccSwitch"),
+                disabled: isMigrating,
+              },
+              {
+                value: "unified",
+                label: t("settings.skillStorage.unified"),
+                disabled: isMigrating,
+              },
+            ]}
+          />
         )}
         <div className="flex flex-col gap-0.5">
           {!inline && (
@@ -340,32 +336,22 @@ export function SkillsStorageSettings({
           )}
         </legend>
         {inline ? (
-          <>
-            <div
-              role="group"
-              aria-label={t("settings.skillSync.title")}
-              className="inline-flex w-fit flex-wrap gap-1 rounded-md border border-border bg-background p-1"
-            >
-              {SYNC_METHODS.map((option) => (
-                <Button
-                  key={option.id}
-                  type="button"
-                  size="sm"
-                  variant={syncMethod === option.id ? "default" : "ghost"}
-                  aria-pressed={syncMethod === option.id}
-                  disabled={isMigrating}
-                  className="min-w-[96px]"
-                  onClick={() => void handleSyncMethod(option.id)}
-                >
-                  {t(
-                    option.id === "auto"
-                      ? option.labelKey
-                      : `settings.skillSync.${option.id}`,
-                  )}
-                </Button>
-              ))}
-            </div>
-          </>
+          <SegmentedControl<SkillSyncMethod>
+            size="sm"
+            className="self-start"
+            aria-label={t("settings.skillSync.title")}
+            value={syncMethod}
+            onValueChange={(method) => void handleSyncMethod(method)}
+            items={SYNC_METHODS.map((option) => ({
+              value: option.id,
+              label: t(
+                option.id === "auto"
+                  ? option.labelKey
+                  : `settings.skillSync.${option.id}`,
+              ),
+              disabled: isMigrating,
+            }))}
+          />
         ) : (
           SYNC_METHODS.map((option) => (
             <label key={option.id} className={RADIO_LABEL_CLASS}>

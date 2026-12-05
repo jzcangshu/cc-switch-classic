@@ -3,7 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Archive, History, KeyRound } from "lucide-react";
 import { toast } from "@/lib/toast";
 import type { SettingsFormState } from "@/hooks/useSettings";
-import { ToggleRow } from "@/components/ui/toggle-row";
+import { Switch } from "@/components/ui/switch";
+import {
+  SettingsBlock,
+  SettingsCard,
+  SettingsRow,
+  SettingsSwitchRow,
+} from "@/components/settings/SettingsLayout";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { settingsApi } from "@/lib/api";
 import { formatBytes } from "@/components/settings/BackupStorageSection";
@@ -144,53 +150,53 @@ export function CodexAuthSettings({
   // 设置 → 通用 →「Codex 应用增强」小节（只保留条目标题，不加灰色说明；统一会话
   // 历史的风险提示放在开启确认弹窗里；经典子 agent 开关在 Codex 聚合页签的「聚合设置」里）
   return (
-    <section className="space-y-4">
-      <div className="flex items-center gap-2 pb-2 border-b border-border/40">
-        <KeyRound className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-medium">{t("settings.codexAuth")}</h3>
-      </div>
+    <SettingsBlock title={t("settings.codexAuth")}>
+      <SettingsCard>
+        <CodexQuotaProtectionSettings
+          settings={settings}
+          onChange={onChange}
+          draft={quotaDraft ?? localQuotaDraft}
+          onDraftChange={onQuotaDraftChange ?? setLocalQuotaDraft}
+        />
 
-      <CodexQuotaProtectionSettings
-        settings={settings}
-        onChange={onChange}
-        draft={quotaDraft ?? localQuotaDraft}
-        onDraftChange={onQuotaDraftChange ?? setLocalQuotaDraft}
-      />
-
-      <ToggleRow
-        icon={<KeyRound className="h-4 w-4 text-emerald-500" />}
-        title={t("settings.preserveCodexOfficialAuthOnSwitch")}
-        checked={settings.preserveCodexOfficialAuthOnSwitch ?? false}
-        onCheckedChange={(value) =>
-          onChange({ preserveCodexOfficialAuthOnSwitch: value })
-        }
-      />
-
-      <ToggleRow
-        icon={<History className="h-4 w-4 text-sky-500" />}
-        title={t("settings.unifyCodexSessionHistory")}
-        checked={settings.unifyCodexSessionHistory ?? false}
-        onCheckedChange={handleUnifyHistoryChange}
-      />
-
-      <div className="space-y-1">
-        <ToggleRow
-          icon={<Archive className="h-4 w-4 text-amber-500" />}
-          title={t("settings.codexSessionCompression")}
-          checked={sessionCompression}
-          disabled={sessionCompressionSaving}
+        <SettingsSwitchRow
+          icon={<KeyRound className="h-4 w-4 text-emerald-500" />}
+          label={t("settings.preserveCodexOfficialAuthOnSwitch")}
+          checked={settings.preserveCodexOfficialAuthOnSwitch ?? false}
           onCheckedChange={(value) =>
-            void handleSessionCompressionChange(value)
+            onChange({ preserveCodexOfficialAuthOnSwitch: value })
           }
         />
-        {sessionsBytes !== null && (
-          <p className="px-1 text-xs text-fg-3">
-            {t("settings.codexSessionCompressionUsage", {
-              size: formatBytes(sessionsBytes),
-            })}
-          </p>
-        )}
-      </div>
+
+        <SettingsSwitchRow
+          icon={<History className="h-4 w-4 text-sky-500" />}
+          label={t("settings.unifyCodexSessionHistory")}
+          checked={settings.unifyCodexSessionHistory ?? false}
+          onCheckedChange={handleUnifyHistoryChange}
+        />
+
+        <SettingsRow
+          icon={<Archive className="h-4 w-4 text-amber-500" />}
+          label={t("settings.codexSessionCompression")}
+          description={
+            sessionsBytes !== null
+              ? t("settings.codexSessionCompressionUsage", {
+                  size: formatBytes(sessionsBytes),
+                })
+              : undefined
+          }
+          control={
+            <Switch
+              checked={sessionCompression}
+              disabled={sessionCompressionSaving}
+              aria-label={t("settings.codexSessionCompression")}
+              onCheckedChange={(value) =>
+                void handleSessionCompressionChange(value)
+              }
+            />
+          }
+        />
+      </SettingsCard>
 
       <ConfirmDialog
         isOpen={showEnableConfirm}
@@ -220,6 +226,6 @@ export function CodexAuthSettings({
         onConfirm={(restoreBackup) => void handleDisableConfirm(restoreBackup)}
         onCancel={() => setShowDisableConfirm(false)}
       />
-    </section>
+    </SettingsBlock>
   );
 }

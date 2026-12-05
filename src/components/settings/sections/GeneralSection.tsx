@@ -4,21 +4,27 @@ import {
   AppWindow,
   ArrowLeftRight,
   EyeOff,
+  Gauge,
+  Languages,
+  Layers,
   Monitor,
   Moon,
+  Palette,
   PanelBottom,
   Power,
+  RefreshCw,
+  Rows3,
   Sun,
   Terminal,
   Waypoints,
+  ZoomIn,
 } from "lucide-react";
 import type { SettingsFormState } from "@/hooks/useSettings";
-import { LANGUAGES } from "@/i18n/languages";
+import { LANGUAGES, type Language } from "@/i18n/languages";
 import { useTheme } from "@/components/theme-provider";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Button } from "@/components/ui/button";
 import { ToggleRow } from "@/components/ui/toggle-row";
-import { isLinux } from "@/lib/platform";
+import { isLinux, isMac } from "@/lib/platform";
 import {
   setDensity,
   setZoom,
@@ -36,6 +42,7 @@ import type { SkillStorageLocation } from "@/types";
 import {
   SettingsBlock,
   SettingsCard,
+  SettingsRow,
   SettingsSwitchRow,
 } from "@/components/settings/SettingsLayout";
 
@@ -50,9 +57,9 @@ interface GeneralSectionProps {
 }
 
 /**
- * 通用设置（第三版小节形态）：小节标题 + 控件。灰色说明保持 v3.20.4 的克制风格：
- * 只保留 v3 原有条目，以及确无别处解释、必须短句说明的自创条目（供应商分组、
- * 模式选择器）；v4 同步带来的长说明一律不加。
+ * 通用设置（第三版小节形态，v4.0.44 起统一版式）：每个小节 = 分节标题 + 一张卡片，
+ * 卡片里一行一项（图标 + 名称 + 右侧控件），说明收进名称旁的「?」。灰色说明保持
+ * v3.20.4 的克制风格，不长篇展开。
  */
 export function GeneralSection({
   settings,
@@ -65,167 +72,144 @@ export function GeneralSection({
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const { density, zoom } = useInterfacePrefs();
+  const shortcut = isMac() ? "⌘" : "Ctrl";
 
   return (
     <>
-      {/* 界面语言 */}
-      <section className="space-y-2">
-        <header className="space-y-1">
-          <h3 className="text-sm font-medium">{t("settings.language")}</h3>
-          <p className="text-xs text-muted-foreground">
-            {t("settings.languageHint")}
-          </p>
-        </header>
-        <div className="inline-flex flex-wrap gap-1 rounded-md border border-border bg-background p-1">
-          {LANGUAGES.map((language) => (
-            <Button
-              key={language.id}
-              type="button"
-              size="sm"
-              variant={settings.language === language.id ? "default" : "ghost"}
-              aria-pressed={settings.language === language.id}
-              onClick={() => void onAutoSave({ language: language.id })}
-              className="min-w-[96px]"
-            >
-              {t(language.labelKey)}
-            </Button>
-          ))}
-        </div>
-      </section>
-
-      {/* 外观主题（额度显示并入本小节） */}
-      <section className="space-y-2">
-        <header className="space-y-1">
-          <h3 className="text-sm font-medium">{t("settings.theme")}</h3>
-          <p className="text-xs text-muted-foreground">
-            {t("settings.themeHint")}
-          </p>
-        </header>
-        <div
-          role="group"
-          aria-label={t("settings.theme")}
-          className="inline-flex flex-wrap gap-1 rounded-md border border-border bg-background p-1"
-        >
-          {(
-            [
-              {
-                value: "light",
-                label: t("settings.themeLight"),
-                icon: Sun,
-              },
-              {
-                value: "dark",
-                label: t("settings.themeDark"),
-                icon: Moon,
-              },
-              {
-                value: "system",
-                label: t("settings.themeSystem"),
-                icon: Monitor,
-              },
-            ] as const
-          ).map(({ value, label, icon: Icon }) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={theme === value ? "default" : "ghost"}
-              aria-pressed={theme === value}
-              className="min-w-[96px]"
-              onClick={() => setTheme(value)}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </Button>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium">
-            {t("settings.general.quotaDisplay")}
-          </p>
-          <SegmentedControl
-            size="sm"
-            aria-label={t("settings.general.quotaDisplay")}
-            value={settings.quotaDisplay ?? "used"}
-            onValueChange={(value) => void onAutoSave({ quotaDisplay: value })}
-            items={[
-              {
-                value: "left",
-                label: t("settings.general.quotaDisplayLeft"),
-              },
-              {
-                value: "used",
-                label: t("settings.general.quotaDisplayUsed"),
-              },
-            ]}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium">{t("settings.general.density")}</p>
-          <SegmentedControl<Density>
-            size="sm"
-            aria-label={t("settings.general.density")}
-            value={density}
-            onValueChange={setDensity}
-            items={[
-              { value: "compact", label: t("settings.general.densityCompact") },
-              {
-                value: "comfortable",
-                label: t("settings.general.densityComfortable"),
-              },
-            ]}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium">{t("settings.general.zoom")}</p>
-          <SegmentedControl<`${ZoomLevel}`>
-            size="sm"
-            aria-label={t("settings.general.zoom")}
-            value={`${zoom}`}
-            onValueChange={(value) => setZoom(Number(value) as ZoomLevel)}
-            items={ZOOM_LEVELS.map((level) => ({
-              value: `${level}` as const,
-              label: `${Math.round(level * 100)}%`,
-            }))}
-          />
-        </div>
-      </section>
-
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-medium">
-            {t("providerGroups.settingTitle")}
-          </h3>
-          <SegmentedControl
-            size="sm"
-            aria-label={t("providerGroups.settingTitle")}
-            value={resolveProviderGroupingMode(settings)}
-            onValueChange={(value) =>
-              void onAutoSave({ providerGroupingMode: value })
+      <SettingsBlock title={t("settings.general.appearance")}>
+        <SettingsCard>
+          <SettingsRow
+            icon={<Languages className="h-4 w-4 text-blue-500" />}
+            label={t("settings.language")}
+            help={{
+              title: t("settings.language"),
+              body: t("settings.languageHint"),
+            }}
+            control={
+              <SegmentedControl<Language>
+                size="sm"
+                aria-label={t("settings.language")}
+                value={settings.language as Language}
+                onValueChange={(language) => void onAutoSave({ language })}
+                items={LANGUAGES.map((language) => ({
+                  value: language.id,
+                  label: t(language.labelKey),
+                }))}
+              />
             }
-            items={[
-              { value: "off", label: t("providerGroups.modeOff") },
-              { value: "drag", label: t("providerGroups.modeDrag") },
-              { value: "menu", label: t("providerGroups.modeMenu") },
-            ]}
           />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t("providerGroups.modeHelp")}
-        </p>
-      </section>
+          <SettingsRow
+            icon={<Palette className="h-4 w-4 text-violet-500" />}
+            label={t("settings.theme")}
+            help={{ title: t("settings.theme"), body: t("settings.themeHint") }}
+            control={
+              <SegmentedControl
+                size="sm"
+                aria-label={t("settings.theme")}
+                value={theme}
+                onValueChange={setTheme}
+                items={[
+                  {
+                    value: "light",
+                    label: t("settings.themeLight"),
+                    icon: Sun,
+                  },
+                  {
+                    value: "dark",
+                    label: t("settings.themeDark"),
+                    icon: Moon,
+                  },
+                  {
+                    value: "system",
+                    label: t("settings.themeSystem"),
+                    icon: Monitor,
+                  },
+                ]}
+              />
+            }
+          />
+          <SettingsRow
+            icon={<Gauge className="h-4 w-4 text-emerald-500" />}
+            label={t("settings.general.quotaDisplay")}
+            help={{
+              title: t("settings.general.quotaDisplay"),
+              body: t("settings.general.quotaDisplayHelp"),
+            }}
+            control={
+              <SegmentedControl
+                size="sm"
+                aria-label={t("settings.general.quotaDisplay")}
+                value={settings.quotaDisplay ?? "used"}
+                onValueChange={(quotaDisplay) =>
+                  void onAutoSave({ quotaDisplay })
+                }
+                items={[
+                  {
+                    value: "left",
+                    label: t("settings.general.quotaDisplayLeft"),
+                  },
+                  {
+                    value: "used",
+                    label: t("settings.general.quotaDisplayUsed"),
+                  },
+                ]}
+              />
+            }
+          />
+          <SettingsRow
+            icon={<Rows3 className="h-4 w-4 text-amber-500" />}
+            label={t("settings.general.density")}
+            help={{
+              title: t("settings.general.density"),
+              body: t("settings.general.densityHelp"),
+            }}
+            control={
+              <SegmentedControl<Density>
+                size="sm"
+                aria-label={t("settings.general.density")}
+                value={density}
+                onValueChange={setDensity}
+                items={[
+                  {
+                    value: "compact",
+                    label: t("settings.general.densityCompact"),
+                  },
+                  {
+                    value: "comfortable",
+                    label: t("settings.general.densityComfortable"),
+                  },
+                ]}
+              />
+            }
+          />
+          <SettingsRow
+            icon={<ZoomIn className="h-4 w-4 text-cyan-500" />}
+            label={t("settings.general.zoom")}
+            help={{
+              title: t("settings.general.zoom"),
+              body: t("settings.general.zoomHelp", { shortcut }),
+            }}
+            control={
+              <SegmentedControl<`${ZoomLevel}`>
+                size="sm"
+                aria-label={t("settings.general.zoom")}
+                value={`${zoom}`}
+                onValueChange={(value) => setZoom(Number(value) as ZoomLevel)}
+                items={ZOOM_LEVELS.map((level) => ({
+                  value: `${level}` as const,
+                  label: `${Math.round(level * 100)}%`,
+                }))}
+              />
+            }
+          />
+        </SettingsCard>
+      </SettingsBlock>
 
-      {/* 页头与应用管理 */}
-      <section className="space-y-2">
-        <header className="space-y-1">
-          <h3 className="text-sm font-medium">
-            {t("settings.general.sidebarAndHeader")}
-          </h3>
-        </header>
-        <div className="space-y-3">
-          <ToggleRow
+      <SettingsBlock title={t("settings.general.sidebarAndHeader")}>
+        <SettingsCard>
+          <SettingsSwitchRow
             icon={<ArrowLeftRight className="h-4 w-4 text-blue-500" />}
-            title={t("settings.appVisibility.showProfileSwitcher")}
+            label={t("settings.appVisibility.showProfileSwitcher")}
             description={t(
               "settings.appVisibility.showProfileSwitcherDescription",
             )}
@@ -234,9 +218,9 @@ export function GeneralSection({
               void onAutoSave({ showProfileSwitcher: value })
             }
           />
-          <ToggleRow
+          <SettingsSwitchRow
             icon={<Waypoints className="h-4 w-4 text-violet-500" />}
-            title={t("settings.appVisibility.showModeSwitcher")}
+            label={t("settings.appVisibility.showModeSwitcher")}
             description={t(
               "settings.appVisibility.showModeSwitcherDescription",
             )}
@@ -245,57 +229,57 @@ export function GeneralSection({
               void onAutoSave({ showModeSwitcher: value })
             }
           />
+        </SettingsCard>
+      </SettingsBlock>
+
+      <SettingsBlock
+        title={t("settings.appVisibility.title")}
+        help={{
+          title: t("settings.appVisibility.title"),
+          body: t("settings.appVisibility.description"),
+        }}
+      >
+        <SettingsCard>
           <AppVisibilitySettings
             settings={settings}
             onChange={(updates) => void onAutoSave(updates)}
           />
-        </div>
-      </section>
+        </SettingsCard>
+      </SettingsBlock>
 
-      <SettingsCard className="p-4">
-        <SkillsStorageSettings
-          inline
-          settings={settings}
-          onChange={onAutoSave}
-          onMigrated={onStorageMigrated}
-        />
-      </SettingsCard>
-
-      <CodexAuthSettings
-        settings={settings}
-        onChange={onAutoSave}
-        codexConfigDir={savedCodexConfigDir}
-        quotaDraft={quotaDraft}
-        onQuotaDraftChange={onQuotaDraftChange}
-      />
-
-      <SettingsBlock title={t("settings.general.updates")}>
+      <SettingsBlock title={t("providerGroups.settingTitle")}>
         <SettingsCard>
-          <SettingsSwitchRow
-            label={t("settings.general.checkToolUpdates")}
+          <SettingsRow
+            icon={<Layers className="h-4 w-4 text-sky-500" />}
+            label={t("settings.general.groupingMode")}
             help={{
-              title: t("settings.general.checkToolUpdates"),
-              body: t("settings.general.checkToolUpdatesHelp"),
+              title: t("providerGroups.settingTitle"),
+              body: t("providerGroups.modeHelp"),
             }}
-            checked={settings.checkToolUpdatesOnStartup ?? false}
-            onCheckedChange={(value) =>
-              void onAutoSave({ checkToolUpdatesOnStartup: value })
+            control={
+              <SegmentedControl
+                size="sm"
+                aria-label={t("providerGroups.settingTitle")}
+                value={resolveProviderGroupingMode(settings)}
+                onValueChange={(providerGroupingMode) =>
+                  void onAutoSave({ providerGroupingMode })
+                }
+                items={[
+                  { value: "off", label: t("providerGroups.modeOff") },
+                  { value: "drag", label: t("providerGroups.modeDrag") },
+                  { value: "menu", label: t("providerGroups.modeMenu") },
+                ]}
+              />
             }
           />
         </SettingsCard>
       </SettingsBlock>
 
-      {/* 窗口与终端（托盘样式是第四版新增，保留） */}
-      <section className="space-y-2">
-        <header className="space-y-1">
-          <h3 className="text-sm font-medium">
-            {t("settings.general.windowAndTerminal")}
-          </h3>
-        </header>
-        <div className="space-y-3">
-          <ToggleRow
+      <SettingsBlock title={t("settings.general.windowAndTerminal")}>
+        <SettingsCard>
+          <SettingsSwitchRow
             icon={<Power className="h-4 w-4 text-orange-500" />}
-            title={t("settings.launchOnStartup")}
+            label={t("settings.launchOnStartup")}
             description={t("settings.launchOnStartupDescription")}
             checked={!!settings.launchOnStartup}
             onCheckedChange={(value) =>
@@ -303,9 +287,9 @@ export function GeneralSection({
             }
           />
           {settings.launchOnStartup && (
-            <ToggleRow
+            <SettingsSwitchRow
               icon={<EyeOff className="h-4 w-4 text-green-500" />}
-              title={t("settings.silentStartup")}
+              label={t("settings.silentStartup")}
               description={t("settings.silentStartupDescription")}
               checked={!!settings.silentStartup}
               onCheckedChange={(value) =>
@@ -313,10 +297,14 @@ export function GeneralSection({
               }
             />
           )}
-          <ToggleRow
+          <SettingsSwitchRow
             icon={<AppWindow className="h-4 w-4 text-blue-500" />}
-            title={t("settings.minimizeToTray")}
+            label={t("settings.minimizeToTray")}
             description={t("settings.minimizeToTrayDescription")}
+            help={{
+              title: t("settings.minimizeToTray"),
+              body: t("settings.general.minimizeToTrayHelp"),
+            }}
             checked={settings.minimizeToTrayOnClose}
             onCheckedChange={(value) =>
               void onAutoSave({ minimizeToTrayOnClose: value })
@@ -324,36 +312,34 @@ export function GeneralSection({
           />
           {/* Linux（AppIndicator）只能出原生菜单，没得选 */}
           {!isLinux() && (
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface ring-1 ring-border">
-                  <PanelBottom className="h-4 w-4 text-purple-500" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium leading-none">
-                    {t("settings.general.trayStyle")}
-                  </p>
-                </div>
-              </div>
-              <SegmentedControl
-                size="sm"
-                aria-label={t("settings.general.trayStyle")}
-                value={settings.nativeTrayMenu ? "menu" : "panel"}
-                onValueChange={(value) =>
-                  void onAutoSave({ nativeTrayMenu: value === "menu" })
-                }
-                items={[
-                  {
-                    value: "panel",
-                    label: t("settings.general.trayStylePanel"),
-                  },
-                  {
-                    value: "menu",
-                    label: t("settings.general.trayStyleMenu"),
-                  },
-                ]}
-              />
-            </div>
+            <SettingsRow
+              icon={<PanelBottom className="h-4 w-4 text-purple-500" />}
+              label={t("settings.general.trayStyle")}
+              help={{
+                title: t("settings.general.trayStyle"),
+                body: t("settings.general.trayStyleHelp"),
+              }}
+              control={
+                <SegmentedControl
+                  size="sm"
+                  aria-label={t("settings.general.trayStyle")}
+                  value={settings.nativeTrayMenu ? "menu" : "panel"}
+                  onValueChange={(value) =>
+                    void onAutoSave({ nativeTrayMenu: value === "menu" })
+                  }
+                  items={[
+                    {
+                      value: "panel",
+                      label: t("settings.general.trayStylePanel"),
+                    },
+                    {
+                      value: "menu",
+                      label: t("settings.general.trayStyleMenu"),
+                    },
+                  ]}
+                />
+              }
+            />
           )}
           {isLinux() && (
             <ToggleRow
@@ -366,27 +352,57 @@ export function GeneralSection({
               }
             />
           )}
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface ring-1 ring-border">
-                <Terminal className="h-4 w-4 text-cyan-500" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium leading-none">
-                  {t("settings.terminal.title")}
-                </p>
-              </div>
-            </div>
-            <TerminalSelect
-              className="h-8 w-[160px]"
-              value={settings.preferredTerminal}
-              onChange={(terminal) =>
-                void onAutoSave({ preferredTerminal: terminal })
-              }
-            />
-          </div>
-        </div>
-      </section>
+          <SettingsRow
+            icon={<Terminal className="h-4 w-4 text-cyan-500" />}
+            label={t("settings.terminal.title")}
+            control={
+              <TerminalSelect
+                className="h-8 w-[180px]"
+                value={settings.preferredTerminal}
+                onChange={(terminal) =>
+                  void onAutoSave({ preferredTerminal: terminal })
+                }
+              />
+            }
+          />
+        </SettingsCard>
+      </SettingsBlock>
+
+      <SettingsBlock title={t("settings.general.skills")}>
+        <SettingsCard className="p-4">
+          <SkillsStorageSettings
+            inline
+            settings={settings}
+            onChange={onAutoSave}
+            onMigrated={onStorageMigrated}
+          />
+        </SettingsCard>
+      </SettingsBlock>
+
+      <CodexAuthSettings
+        settings={settings}
+        onChange={onAutoSave}
+        codexConfigDir={savedCodexConfigDir}
+        quotaDraft={quotaDraft}
+        onQuotaDraftChange={onQuotaDraftChange}
+      />
+
+      <SettingsBlock title={t("settings.general.updates")}>
+        <SettingsCard>
+          <SettingsSwitchRow
+            icon={<RefreshCw className="h-4 w-4 text-slate-500" />}
+            label={t("settings.general.checkToolUpdates")}
+            help={{
+              title: t("settings.general.checkToolUpdates"),
+              body: t("settings.general.checkToolUpdatesHelp"),
+            }}
+            checked={settings.checkToolUpdatesOnStartup ?? false}
+            onCheckedChange={(value) =>
+              void onAutoSave({ checkToolUpdatesOnStartup: value })
+            }
+          />
+        </SettingsCard>
+      </SettingsBlock>
     </>
   );
 }

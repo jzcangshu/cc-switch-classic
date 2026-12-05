@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { orderAppIds } from "@/config/appConfig";
+import {
+  DEFAULT_VISIBLE_APPS,
+  DETECTED_ONLY_APPS,
+  orderAppIds,
+  resolveVisibleApps,
+} from "@/config/appConfig";
 import { APP_IDS } from "@/config/appSpecs";
 
 describe("orderAppIds", () => {
@@ -22,5 +27,31 @@ describe("orderAppIds", () => {
     expect(orderAppIds(APP_IDS.filter((app) => app !== "claude"))[0]).toBe(
       "claude",
     );
+  });
+});
+
+describe("resolveVisibleApps", () => {
+  it("hides the new desktop clients unless the machine has them", () => {
+    for (const app of DETECTED_ONLY_APPS) {
+      expect(DEFAULT_VISIBLE_APPS[app]).toBe(false);
+      expect(resolveVisibleApps(undefined, {})[app]).toBe(false);
+      expect(resolveVisibleApps(undefined, { [app]: true })[app]).toBe(true);
+    }
+    // 老应用不受影响
+    expect(resolveVisibleApps(undefined, {}).claude).toBe(true);
+  });
+
+  it("lets an explicit choice win over detection", () => {
+    const hidden = resolveVisibleApps(
+      { ...DEFAULT_VISIBLE_APPS, workbuddy: false },
+      { workbuddy: true },
+    );
+    expect(hidden.workbuddy).toBe(false);
+
+    const shown = resolveVisibleApps(
+      { ...DEFAULT_VISIBLE_APPS, zcode: true },
+      {},
+    );
+    expect(shown.zcode).toBe(true);
   });
 });

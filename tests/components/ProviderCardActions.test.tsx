@@ -470,7 +470,7 @@ describe("ProviderCardActions — open terminal", () => {
     expect(onOpenTerminal).not.toHaveBeenCalled();
     // 满载跑批时悬浮卡的挂载会慢一拍，给它更宽的等待窗口
     expect(
-      await screen.findByRole("tooltip", undefined, { timeout: 3000 }),
+      await screen.findByRole("tooltip", undefined, { timeout: 6000 }),
     ).toHaveTextContent("provider.openTerminalNeedsRoute");
   });
 

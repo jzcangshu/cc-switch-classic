@@ -9,13 +9,19 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ArrowDownUp,
+  Archive,
+  CloudUpload,
   Database,
   Folder,
+  FolderCog,
   FolderOpen,
   Globe,
   Info,
   Loader2,
   Route,
+  ScrollText,
+  ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -419,12 +425,12 @@ export function SettingsPage({
         );
       case "routing":
       case "network":
-        // IP 诊断（上游新能力，独立页内卡片）
         return (
           <>
-            <IpDiagnostics />
             {/* 全局出站代理已收进 RoutingSection 的手风琴（第三版形态） */}
             <RoutingSection onOpenApp={onOpenApp} />
+            {/* IP 诊断（上游新能力）：跟路由手风琴同一套折叠版式，排在最后 */}
+            <IpDiagnostics />
           </>
         );
       case "data":
@@ -432,7 +438,9 @@ export function SettingsPage({
           <>
             <SettingsBlock
               collapsible
+              icon={<ArrowDownUp className="h-5 w-5 text-blue-500" />}
               title={t("settings.advanced.data.title")}
+              description={t("settings.advanced.data.description")}
               help={{
                 title: t("settings.advanced.data.title"),
                 body: t("settings.advanced.data.description"),
@@ -454,7 +462,9 @@ export function SettingsPage({
             </SettingsBlock>
             <SettingsBlock
               collapsible
+              icon={<Archive className="h-5 w-5 text-violet-500" />}
               title={t("settings.advanced.backup.title")}
+              description={t("settings.advanced.backup.description")}
               help={{
                 title: t("settings.advanced.backup.title"),
                 body: t("settings.advanced.backup.description"),
@@ -471,7 +481,9 @@ export function SettingsPage({
             </SettingsBlock>
             <SettingsBlock
               collapsible
+              icon={<CloudUpload className="h-5 w-5 text-sky-500" />}
               title={t("settings.advanced.cloudSync.title")}
+              description={t("settings.advanced.cloudSync.description")}
               help={{
                 title: t("settings.advanced.cloudSync.title"),
                 body: t("settings.advanced.cloudSync.description"),
@@ -487,17 +499,18 @@ export function SettingsPage({
               </div>
             </SettingsBlock>
             <SettingsBlock
+              collapsible
+              icon={<ShieldCheck className="h-5 w-5 text-emerald-500" />}
               title={t("settings.advanced.privacyFilter.title")}
-              help={{
-                title: t("settings.advanced.privacyFilter.title"),
-                body: t("settings.advanced.privacyFilter.description"),
-              }}
+              description={t("settings.advanced.privacyFilter.summary")}
             >
               <PrivacyFilterConfigPanel />
             </SettingsBlock>
             <SettingsBlock
               collapsible
+              icon={<ScrollText className="h-5 w-5 text-slate-500" />}
               title={t("settings.advanced.logConfig.title")}
+              description={t("settings.advanced.logConfig.description")}
               help={{
                 title: t("settings.advanced.logConfig.title"),
                 body: t("settings.advanced.logConfig.description"),
@@ -553,7 +566,9 @@ export function SettingsPage({
               <>
                 <SettingsBlock
                   key={appConfigScrollTarget ?? "directories"}
+                  icon={<FolderCog className="h-5 w-5 text-amber-500" />}
                   title={t("settings.advanced.configDir.title")}
+                  description={t("settings.advanced.configDir.description")}
                   help={{
                     title: t("settings.advanced.configDir.title"),
                     body: t("settings.advanced.configDir.description"),

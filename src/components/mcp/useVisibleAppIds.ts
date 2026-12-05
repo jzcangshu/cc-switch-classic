@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { AppId } from "@/lib/api/types";
-import { DEFAULT_VISIBLE_APPS } from "@/config/appConfig";
+import { resolveVisibleApps } from "@/config/appConfig";
+import { useDetectedApps } from "@/hooks/useDetectedApps";
 import { useSettingsQuery } from "@/lib/query";
 
 /**
@@ -9,9 +10,10 @@ import { useSettingsQuery } from "@/lib/query";
  */
 export function useVisibleAppIds<T extends AppId>(appIds: readonly T[]): T[] {
   const { data: settings } = useSettingsQuery();
+  const detected = useDetectedApps();
   const visibleApps = settings?.visibleApps;
   return useMemo(() => {
-    const visible = { ...DEFAULT_VISIBLE_APPS, ...visibleApps };
+    const visible = resolveVisibleApps(visibleApps, detected);
     return appIds.filter((app) => visible[app]);
-  }, [appIds, visibleApps]);
+  }, [appIds, visibleApps, detected]);
 }

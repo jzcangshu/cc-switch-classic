@@ -410,6 +410,15 @@ describe("SessionManagerPage", () => {
   });
 
   it("switches to all apps and to time buckets", async () => {
+    // 新客户端默认隐藏（装了才显示），这里要看「全部应用」，先全部打开
+    setSettings({
+      visibleApps: {
+        ...DEFAULT_VISIBLE_APPS,
+        workbuddy: true,
+        codebuddy: true,
+        zcode: true,
+      },
+    });
     renderPage("codex");
     await screen.findByText("Alpha Session");
 

@@ -97,12 +97,12 @@ const renderDialog = async (
   if (!props?.section || props.section === "data") {
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "settings.advanced.configDir.title",
+        name: /settings\.advanced\.configDir\.title/,
       }),
     );
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "settings.advanced.data.title",
+        name: /settings\.advanced\.data\.title/,
       }),
     );
   }

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { SettingsFormState } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ToggleRow } from "@/components/ui/toggle-row";
+import { Switch } from "@/components/ui/switch";
+import { SettingsRow } from "@/components/settings/SettingsLayout";
 import { toast } from "@/lib/toast";
 
 export const DEFAULT_CODEX_QUOTA_PROTECTION = {
@@ -87,17 +88,21 @@ export function CodexQuotaProtectionSettings({
   };
 
   return (
-    <div className="space-y-1">
-      <ToggleRow
-        icon={<ShieldAlert className="h-4 w-4 text-orange-500" />}
-        title={t("settings.codexQuotaProtection.title")}
-        description={t("settings.codexQuotaProtection.help")}
-        checked={config.enabled}
-        disabled={saving}
-        onCheckedChange={(enabled) => void save({ ...config, enabled })}
-      />
+    <SettingsRow
+      icon={<ShieldAlert className="h-4 w-4 text-orange-500" />}
+      label={t("settings.codexQuotaProtection.title")}
+      description={t("settings.codexQuotaProtection.help")}
+      control={
+        <Switch
+          checked={config.enabled}
+          disabled={saving}
+          aria-label={t("settings.codexQuotaProtection.title")}
+          onCheckedChange={(enabled) => void save({ ...config, enabled })}
+        />
+      }
+    >
       {config.enabled && (
-        <div className="space-y-2 rounded-xl border border-border bg-surface p-4">
+        <div className="space-y-2 rounded-lg border border-border/60 bg-surface p-3">
           <div className="flex flex-wrap items-end gap-3">
             <label
               htmlFor={`${id}-5h`}
@@ -180,6 +185,6 @@ export function CodexQuotaProtectionSettings({
           </p>
         </div>
       )}
-    </div>
+    </SettingsRow>
   );
 }

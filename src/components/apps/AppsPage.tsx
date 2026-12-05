@@ -38,7 +38,8 @@ import { settingsApi } from "@/lib/api";
 import { providersApi } from "@/lib/api/providers";
 import type { ToolInstallationReport } from "@/lib/api/settings";
 import type { VisibleApps } from "@/types";
-import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
+import { orderAppIds, resolveVisibleApps } from "@/config/appConfig";
+import { useDetectedApps } from "@/hooks/useDetectedApps";
 import { useSettings } from "@/hooks/useSettings";
 import { isUpdateAvailable } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -280,10 +281,11 @@ export function AppsPage({ embedded = false }: AppsPageProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tools.toolDiagnostics]);
 
-  const visibleApps: VisibleApps = {
-    ...DEFAULT_VISIBLE_APPS,
-    ...settings?.visibleApps,
-  };
+  const detectedApps = useDetectedApps();
+  const visibleApps: VisibleApps = resolveVisibleApps(
+    settings?.visibleApps,
+    detectedApps,
+  );
   const visibleCount = Object.values(visibleApps).filter(Boolean).length;
 
   const setVisible = (app: AppId, visible: boolean) => {

@@ -40,9 +40,30 @@ export interface AppConfig {
   badgeClass: string;
 }
 
+/** 内核 4.0.44 并入的桌面客户端：默认不在主页面出现，检测到本机装了才显示。 */
+export const DETECTED_ONLY_APPS = ["workbuddy", "codebuddy", "zcode"] as const;
+
 export const DEFAULT_VISIBLE_APPS = Object.fromEntries(
-  APP_IDS.map((app) => [app, true]),
+  APP_IDS.map((app) => [
+    app,
+    !(DETECTED_ONLY_APPS as readonly string[]).includes(app),
+  ]),
 ) as VisibleApps;
+
+/**
+ * 主页面显示的应用：用户显式设过的以设置为准；没设过的（老设置文件里没有这些键）
+ * 新客户端按「本机装没装」决定——装了就显示，没装就不显示。
+ */
+export function resolveVisibleApps(
+  saved: VisibleApps | undefined,
+  detected: Partial<Record<AppId, boolean>>,
+): VisibleApps {
+  const merged = { ...DEFAULT_VISIBLE_APPS, ...saved };
+  for (const app of DETECTED_ONLY_APPS) {
+    if (saved?.[app] === undefined && detected[app]) merged[app] = true;
+  }
+  return merged;
+}
 
 /**
  * 应用页和侧栏的应用顺序：先按用户拖出来的顺序（`settings.appOrder`，不认识的 ID 忽略），

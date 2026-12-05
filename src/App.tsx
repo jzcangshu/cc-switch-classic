@@ -112,7 +112,8 @@ import {
 import { invalidatePiProviderCaches, usePiCurrentState } from "@/lib/query/pi";
 import { refreshAdditiveLiveState as refreshAdditiveLiveStateFor } from "@/lib/query/additiveLiveState";
 import OpenClawHealthBanner from "@/components/openclaw/OpenClawHealthBanner";
-import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
+import { orderAppIds, resolveVisibleApps } from "@/config/appConfig";
+import { useDetectedApps } from "@/hooks/useDetectedApps";
 import { EditProviderHost } from "@/components/providers/EditProviderHost";
 import { preloadOnIdle } from "@/lib/preloadOnIdle";
 import { useCreateEditProviderStore } from "@/components/providers/editProviderStore";
@@ -262,12 +263,10 @@ function App() {
   // 第三版行为：Windows 用系统原生标题栏；应用内窗口按钮仅 Linux 且设置开启时使用
   const useAppWindowControls =
     isLinux() && (settingsData?.useAppWindowControls ?? false);
+  const detectedApps = useDetectedApps();
   const visibleApps = useMemo<VisibleApps>(
-    () => ({
-      ...DEFAULT_VISIBLE_APPS,
-      ...settingsData?.visibleApps,
-    }),
-    [settingsData?.visibleApps],
+    () => resolveVisibleApps(settingsData?.visibleApps, detectedApps),
+    [settingsData?.visibleApps, detectedApps],
   );
 
   const getFirstVisibleApp = (): AppId => {

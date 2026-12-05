@@ -221,15 +221,16 @@ describe("SettingsPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("places IP diagnostics under Network, before the routing accordion", () => {
+  it("places IP diagnostics under Network, after the routing accordions", () => {
     renderSettingsPage({ section: "network" });
-    const diagnostics = screen.getByRole("heading", {
-      name: "settings.ipDiagnostics.title",
+    // IP 诊断也收进手风琴（标题行带一句说明，名字取前缀即可）
+    const diagnostics = screen.getByRole("button", {
+      name: /settings\.ipDiagnostics\.title/,
     });
     // 全局出站代理收在 RoutingSection 的手风琴里，页面上没有单独的块
     const routing = screen.getByText("routing-section");
     expect(
-      diagnostics.compareDocumentPosition(routing) &
+      routing.compareDocumentPosition(diagnostics) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -286,7 +287,9 @@ describe("SettingsPage", () => {
     ).not.toBeInTheDocument();
     view.rerenderWith({ section: "data" });
     expect(
-      screen.getByRole("button", { name: "settings.advanced.cloudSync.title" }),
+      screen.getByRole("button", {
+        name: /settings\.advanced\.cloudSync\.title/,
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
@@ -315,11 +318,12 @@ describe("SettingsPage", () => {
 
   it("wires import, export and sync into the data section", () => {
     renderSettingsPage({ section: "data" });
+    // 折叠分节的标题行带一句说明，按标题前缀匹配
     for (const name of [
-      "settings.advanced.data.title",
-      "settings.advanced.cloudSync.title",
-      "settings.advanced.backup.title",
-      "settings.advanced.logConfig.title",
+      /settings\.advanced\.data\.title/,
+      /settings\.advanced\.cloudSync\.title/,
+      /settings\.advanced\.backup\.title/,
+      /settings\.advanced\.logConfig\.title/,
     ]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
