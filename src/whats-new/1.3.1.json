@@ -1,0 +1,12 @@
+{
+  "version": "1.3.1",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "修复启动后立刻点「编辑供应商」可能整屏报错的问题",
+      "zh-TW": "修復啟動後立刻點「編輯供應商」可能整屏報錯的問題",
+      "en": "Fixed a crash when opening the provider editor right after launch",
+      "ja": "起動直後に「プロバイダーを編集」を開くとクラッシュする問題を修正"
+    }
+  ]
+}

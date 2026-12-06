@@ -32,6 +32,18 @@ describe("lazy components stay inside a Suspense boundary", () => {
     expect(insideSuspendBoundary(APP_SOURCE, at)).toBe(true);
   });
 
+  it("keeps the add provider dialog inside the dialog Suspense boundary", () => {
+    const at = APP_SOURCE.indexOf("<AddProviderDialog");
+    expect(at).toBeGreaterThan(-1);
+    expect(insideSuspendBoundary(APP_SOURCE, at)).toBe(true);
+  });
+
+  it("keeps the edit provider host inside the dialog Suspense boundary", () => {
+    const at = APP_SOURCE.indexOf("<EditProviderHost");
+    expect(at).toBeGreaterThan(-1);
+    expect(insideSuspendBoundary(APP_SOURCE, at)).toBe(true);
+  });
+
   it("wraps the lazily loaded memory save button in the page header", () => {
     const at = APP_SOURCE.indexOf("<HermesMemorySaveButton");
     expect(at).toBeGreaterThan(-1);

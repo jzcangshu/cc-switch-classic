@@ -5,6 +5,15 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Classic（经典版）1.3.1 — 2026-12-06
+
+紧急修复 1.3.0 的启动回归。
+
+### 修复
+
+- 修复启动后立即点「编辑供应商」可能整屏显示「界面遇到了问题」：编辑页是懒加载的，启动预取完成前首次打开会在同步点击中挂起，而宿主落在 Suspense 边界之外，挂起一路冒到全局错误边界。现在宿主自带边界，并和其它懒加载浮层一起归入 App 的浮层边界。
+- 排查同类路径：新增供应商、用量脚本、页头保存按钮、托盘用量页均已确认在边界内；补充挂起复现测试与源码位置审查，防止回归。
+
 ## Classic（经典版）1.3.0 — 2026-12-05
 
 本节记录相对上一版 1.2.0（内核 4.0.29）的全部变化；本版跟进官方内核 4.0.29 → 4.0.44，故产品版本升次版本。上游发版说明里属于赞助预设、推广位、多语言 README 与经典版未采用的语言包的条目不在本列。

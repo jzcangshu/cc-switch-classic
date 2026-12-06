@@ -1866,20 +1866,20 @@ function App() {
               }}
             />
           )}
+
+          <EditProviderHost
+            store={editProviderStore}
+            appId={activeApp}
+            onSubmit={handleEditProvider}
+            isProxyTakeover={isCurrentAppTakeoverActive}
+            currentProviderId={currentProviderId}
+          />
         </Suspense>
 
         <OpenTerminalDialog
           provider={terminalProvider}
           appId={activeApp}
           onClose={() => setTerminalProvider(null)}
-        />
-
-        <EditProviderHost
-          store={editProviderStore}
-          appId={activeApp}
-          onSubmit={handleEditProvider}
-          isProxyTakeover={isCurrentAppTakeoverActive}
-          currentProviderId={currentProviderId}
         />
 
         <ConfirmDialog
