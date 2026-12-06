@@ -367,9 +367,35 @@ jobs:
           wsl-version: 2
           additional-packages: python3
 
+      # 与 backend 矩阵作业共用同一份 Rust 缓存；改了 Rust 时缓存未命中，
+      # 由下面的兜底步骤现编测试二进制（否则本作业直接找不到 cc_switch_lib-*.exe）。
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: src-tauri -> target
+          shared-key: backend-v2
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Create frontend dist placeholder
+        shell: bash
+        run: mkdir -p dist
+
+      - name: Build test binary when missing
+        if: runner.os == 'Windows' && (github.event_name != 'pull_request' || needs.changes.outputs.wsl == 'true')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $bins = @(Get-ChildItem -LiteralPath "src-tauri/target/debug/deps" -Filter "cc_switch_lib-*.exe" -File -ErrorAction SilentlyContinue)
+          if (@($bins).Count -eq 1) {
+            Write-Output "Test binary already present, skip building."
+            exit 0
+          }
+          Push-Location src-tauri
+          cargo test --lib --no-run
+          Pop-Location
+
       # 使用 /var/tmp 而非 /tmp（与 wsl2-nightly.yml 对齐，避免 distro 重启清空 /tmp）。
-      # 直接定位 nextest 已编好的 cc_switch_lib-*.exe，不再调用 cargo test --lib --no-run，
-      # 避免 tauri::generate_context! 共享 OUT_DIR 时间戳触发无谓重编与 UNC TEMP 下的 LNK1327。
+      # 直接定位已编好的 cc_switch_lib-*.exe；若改了 Rust 导致缓存未命中，上一步会先编出来。
       - name: Prepare WSL2-backed test environment & locate test binary
         if: runner.os == 'Windows' && (github.event_name != 'pull_request' || needs.changes.outputs.wsl == 'true')
         shell: pwsh
