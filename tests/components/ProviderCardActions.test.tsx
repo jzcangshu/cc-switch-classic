@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "i18next";
 import type { Provider } from "@/types";
 import { ProviderCardActions } from "@/components/providers/ProviderCardActions";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   buildAdditiveSections,
   buildSwitchSections,
@@ -452,14 +453,18 @@ describe("ProviderCardActions — open terminal", () => {
     const user = userEvent.setup();
     const onOpenTerminal = vi.fn();
     render(
-      <ProviderCardActions
-        providerName="GitHub Copilot"
-        presentation={{ buttons: [], chips: [] }}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onOpenTerminal={onOpenTerminal}
-        openTerminalDisabledReason="provider.openTerminalNeedsRoute"
-      />,
+      // 与 main.tsx 的 TooltipProvider 保持一致（delayDuration=0）；
+      // 不包的话走 Radix 默认 700ms 延迟，满载跑批时偶尔等不到提示。
+      <TooltipProvider delayDuration={0}>
+        <ProviderCardActions
+          providerName="GitHub Copilot"
+          presentation={{ buttons: [], chips: [] }}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenTerminal={onOpenTerminal}
+          openTerminalDisabledReason="provider.openTerminalNeedsRoute"
+        />
+      </TooltipProvider>,
     );
 
     const button = screen.getByRole("button", {
